@@ -8,7 +8,10 @@ public final class RpgGuiHolder implements InventoryHolder {
 
     public enum GuiType {
         SKILL,
-        UPGRADE
+        UPGRADE,
+        SHOP_MAIN,
+        SHOP_SELL,
+        SHOP_GEAR
     }
 
     private final GuiType guiType;

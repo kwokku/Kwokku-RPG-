@@ -29,6 +29,7 @@ public final class PlayerSessionListener implements Listener {
         Player player = event.getPlayer();
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player.getUniqueId());
         plugin.getPlayerDataManager().saveProfile(profile);
+        plugin.getPlayerDataManager().clearSession(player.getUniqueId());
         plugin.getCooldownManager().clearPlayer(player.getUniqueId());
         plugin.getScoreboardManager().removePlayer(player);
     }

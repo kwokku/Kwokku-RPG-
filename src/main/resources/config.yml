@@ -1,5 +1,5 @@
 # ==========================================================
-# Cau hinh Plugin KwokkuRPG v1.0.0
+# Cau hinh Plugin KwokkuRPG v2.0.0
 # Ho tro ma mau & (vi du: &a, &e, &c, &6, &l...)
 # ==========================================================
 
@@ -34,27 +34,36 @@ leveling:
   max-damage-stat-level: 20
 
 portal:
-  # Ten the gioi chinh (de trong de tu dong chon the gioi Normal dau tien)
   world-name: ""
-  # Chu ky mo cong (giay) - mac dinh 1800 giay = 30 phut
   interval-seconds: 1800
-  # Thoi gian ton tai cong truoc khi kich hoat (giay) - mac dinh 300 giay = 5 phut
   idle-duration-seconds: 300
-  # Thoi gian toi da cho tran chien cong sau khi kich hoat (giay)
   combat-timeout-seconds: 600
-  # Ban kinh xuat hien ngau nhien quanh nguoi choi online
   min-radius: 50
   max-radius: 150
-  # Ban kinh buoc vao cong de kich hoat dot quai
   trigger-radius: 4.5
-  # So luong quai tinh nhue trong dot 1
   elite-mob-count: 6
   elite-health: 40.0
   elite-damage: 6.0
-  # Chi so Boss Cuoi
   boss-name: "&4&l☠ CHÚA TỂ CÁNH CỔNG ☠"
   boss-health: 220.0
   boss-damage: 11.0
-  # Phan thuong khi ha guc Boss cho tat ca nguoi tham gia
   boss-reward-exp: 350
   boss-reward-skill-points: 2
+
+drops:
+  elite-copper-chance: 0.75
+  elite-copper-min: 1
+  elite-copper-max: 3
+  elite-gear-chance: 0.12
+  boss-copper-min: 5
+  boss-copper-max: 10
+  boss-silver-min: 1
+  boss-silver-max: 3
+  boss-gold-chance: 0.25
+  boss-gear-chance: 0.85
+
+consumables:
+  potion-heal-percent: 50.0
+  potion-cooldown-seconds: 10.0
+  charm-damage-percent: 25.0
+  charm-duration-seconds: 180

@@ -1,14 +1,20 @@
 package com.kwokku.rpg;
 
 import com.kwokku.rpg.commands.NangCapCommand;
+import com.kwokku.rpg.commands.ShopCommand;
 import com.kwokku.rpg.commands.SkillCommand;
+import com.kwokku.rpg.commands.SpawnGateCommand;
 import com.kwokku.rpg.commands.TanBinhCommand;
 import com.kwokku.rpg.gui.RpgGuiManager;
 import com.kwokku.rpg.listeners.CombatListener;
+import com.kwokku.rpg.listeners.ConsumableListener;
+import com.kwokku.rpg.listeners.EquipmentListener;
 import com.kwokku.rpg.listeners.GuiListener;
 import com.kwokku.rpg.listeners.PlayerSessionListener;
 import com.kwokku.rpg.listeners.SwordSkillListener;
 import com.kwokku.rpg.managers.CooldownManager;
+import com.kwokku.rpg.managers.CurrencyManager;
+import com.kwokku.rpg.managers.LootManager;
 import com.kwokku.rpg.managers.PlayerDataManager;
 import com.kwokku.rpg.managers.PortalManager;
 import com.kwokku.rpg.managers.ScoreboardManager;
@@ -22,7 +28,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class KwokkuRPG extends JavaPlugin {
 
     private PlayerDataManager playerDataManager;
+    private CurrencyManager currencyManager;
     private WeaponManager weaponManager;
+    private LootManager lootManager;
     private CooldownManager cooldownManager;
     private ScoreboardManager scoreboardManager;
     private PortalManager portalManager;
@@ -34,7 +42,9 @@ public final class KwokkuRPG extends JavaPlugin {
         saveDefaultConfig();
 
         this.playerDataManager = new PlayerDataManager(this);
+        this.currencyManager = new CurrencyManager(this);
         this.weaponManager = new WeaponManager(this);
+        this.lootManager = new LootManager(this);
         this.cooldownManager = new CooldownManager(this);
         this.portalManager = new PortalManager(this);
         this.scoreboardManager = new ScoreboardManager(this);
@@ -47,7 +57,6 @@ public final class KwokkuRPG extends JavaPlugin {
         this.portalManager.startScheduler();
         this.scoreboardManager.startScheduler();
 
-        // Ho tro truong hop reload khi da co nguoi choi online
         for (Player online : Bukkit.getOnlinePlayers()) {
             this.playerDataManager.getProfile(online.getUniqueId());
             this.playerDataManager.applyStats(online);
@@ -89,6 +98,16 @@ public final class KwokkuRPG extends JavaPlugin {
         if (nangCapCmd != null) {
             nangCapCmd.setExecutor(new NangCapCommand(this));
         }
+
+        PluginCommand shopCmd = getCommand("shop");
+        if (shopCmd != null) {
+            shopCmd.setExecutor(new ShopCommand(this));
+        }
+
+        PluginCommand spawnGateCmd = getCommand("spawngate");
+        if (spawnGateCmd != null) {
+            spawnGateCmd.setExecutor(new SpawnGateCommand(this));
+        }
     }
 
     private void registerListeners() {
@@ -97,6 +116,8 @@ public final class KwokkuRPG extends JavaPlugin {
         pm.registerEvents(this.swordSkillListener, this);
         pm.registerEvents(new CombatListener(this), this);
         pm.registerEvents(new GuiListener(this), this);
+        pm.registerEvents(new ConsumableListener(this), this);
+        pm.registerEvents(new EquipmentListener(this), this);
     }
 
     public String getPrefix() {
@@ -107,8 +128,16 @@ public final class KwokkuRPG extends JavaPlugin {
         return playerDataManager;
     }
 
+    public CurrencyManager getCurrencyManager() {
+        return currencyManager;
+    }
+
     public WeaponManager getWeaponManager() {
         return weaponManager;
+    }
+
+    public LootManager getLootManager() {
+        return lootManager;
     }
 
     public CooldownManager getCooldownManager() {

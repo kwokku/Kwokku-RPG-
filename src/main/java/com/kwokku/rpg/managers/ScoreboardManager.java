@@ -43,7 +43,6 @@ public final class ScoreboardManager {
     }
 
     public void startScheduler() {
-        // Cap nhat dem nguoc cong moi 1 giay (20 ticks)
         this.updateTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 updatePlayer(player);
@@ -51,9 +50,6 @@ public final class ScoreboardManager {
         }, 20L, 20L);
     }
 
-    /**
-     * Khoi tao Scoreboard rieng dung Team + Prefix de chong nhap nhay (flicker-free).
-     */
     public void setupPlayer(Player player) {
         org.bukkit.scoreboard.ScoreboardManager bukkitManager = Bukkit.getScoreboardManager();
         Scoreboard board = bukkitManager.getNewScoreboard();
@@ -65,7 +61,6 @@ public final class ScoreboardManager {
         );
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
 
-        // An cac con so do ben phai bang (ho tro Paper 1.20.4 - 1.21.4)
         try {
             objective.numberFormat(NumberFormat.blank());
         } catch (NoSuchMethodError | UnsupportedOperationException ignored) {
@@ -85,9 +80,6 @@ public final class ScoreboardManager {
         updatePlayer(player);
     }
 
-    /**
-     * Cap nhat ngay lap tuc 4 dong thong tin cho nguoi choi (chi gui goi tin khi noi dung thay doi).
-     */
     public void updatePlayer(Player player) {
         UUID uuid = player.getUniqueId();
         Scoreboard board = playerBoards.get(uuid);

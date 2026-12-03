@@ -1,5 +1,5 @@
 name: KwokkuRPG
-version: '1.0.0'
+version: '2.0.0'
 main: com.kwokku.rpg.KwokkuRPG
 api-version: '1.20'
 author: kwokku
@@ -18,6 +18,14 @@ commands:
     description: Mo bang cuong hoa vu khi RPG dang cam tren tay
     usage: /nangcap
     permission: kwokkurpg.nangcap
+  shop:
+    description: Mo cua hang RPG, quy doi tien te va ban trang bi
+    usage: /shop
+    permission: kwokkurpg.shop
+  spawngate:
+    description: Trieu hoi Canh Cong Hu Khong lap tuc ngay truoc mat Admin
+    usage: /spawngate
+    permission: kwokkurpg.admin
 
 permissions:
   kwokkurpg.tanbinh:
@@ -29,3 +37,9 @@ permissions:
   kwokkurpg.nangcap:
     description: Cho phep su dung lenh /nangcap
     default: true
+  kwokkurpg.shop:
+    description: Cho phep su dung lenh /shop
+    default: true
+  kwokkurpg.admin:
+    description: Quyen quan tri trieu hoi Canh Cong lap tuc
+    default: op

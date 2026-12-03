@@ -15,6 +15,7 @@ public final class CooldownManager {
 
     private final KwokkuRPG plugin;
     private final Map<UUID, Long> cooldownExpiry = new HashMap<>();
+    private final Map<UUID, Long> potionCooldownExpiry = new HashMap<>();
     private final Map<UUID, BukkitTask> actionBarTasks = new HashMap<>();
 
     public CooldownManager(KwokkuRPG plugin) {
@@ -39,6 +40,31 @@ public final class CooldownManager {
             return 0L;
         }
         return Math.max(0L, expiry - System.currentTimeMillis());
+    }
+
+    public boolean isPotionOnCooldown(UUID uuid) {
+        Long expiry = potionCooldownExpiry.get(uuid);
+        if (expiry == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() >= expiry) {
+            potionCooldownExpiry.remove(uuid);
+            return false;
+        }
+        return true;
+    }
+
+    public long getPotionRemainingMillis(UUID uuid) {
+        Long expiry = potionCooldownExpiry.get(uuid);
+        if (expiry == null) {
+            return 0L;
+        }
+        return Math.max(0L, expiry - System.currentTimeMillis());
+    }
+
+    public void startPotionCooldown(UUID uuid, double seconds) {
+        long millis = Math.max(500L, Math.round(seconds * 1000.0));
+        potionCooldownExpiry.put(uuid, System.currentTimeMillis() + millis);
     }
 
     public void startCooldown(Player player, double durationSeconds) {
@@ -86,6 +112,7 @@ public final class CooldownManager {
     public void clearPlayer(UUID uuid) {
         cancelTask(uuid);
         cooldownExpiry.remove(uuid);
+        potionCooldownExpiry.remove(uuid);
     }
 
     private void cancelTask(UUID uuid) {
@@ -103,5 +130,6 @@ public final class CooldownManager {
         }
         actionBarTasks.clear();
         cooldownExpiry.clear();
+        potionCooldownExpiry.clear();
     }
 }

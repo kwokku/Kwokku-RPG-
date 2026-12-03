@@ -38,9 +38,6 @@ public final class SwordSkillListener implements Listener {
         return applyingSkillDamage.contains(playerUuid);
     }
 
-    /**
-     * Khong dung ignoreCancelled = true vi LEFT_CLICK_AIR mac dinh bi danh dau cancelled trong Paper/Spigot.
-     */
     @EventHandler
     public void onSwordLeftClick(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) {
@@ -67,28 +64,30 @@ public final class SwordSkillListener implements Listener {
         }
 
         double baseSkillDamage = weapons.getSkillDamage(heldItem);
-        double damageMultiplier = plugin.getPlayerDataManager().getDamageMultiplier(player.getUniqueId());
+        double damageMultiplier = plugin.getPlayerDataManager().getTotalDamageMultiplier(player);
         double finalMagicDamage = baseSkillDamage * damageMultiplier;
-        double cooldownSeconds = weapons.getSkillCooldown(heldItem);
 
-        castSwordBeam(player, finalMagicDamage);
-        cooldowns.startCooldown(player, cooldownSeconds);
+        double baseCooldown = weapons.getSkillCooldown(heldItem);
+        double cdrPercent = plugin.getPlayerDataManager().getEquippedCooldownReductionPercent(player);
+        double finalCooldown = Math.max(0.8, baseCooldown * (1.0 - (cdrPercent / 100.0)));
+
+        String particleName = weapons.getSkillBeamParticle(heldItem);
+        double hitRadius = weapons.getSkillHitRadius(heldItem);
+
+        castSwordBeam(player, finalMagicDamage, particleName, hitRadius);
+        cooldowns.startCooldown(player, finalCooldown);
     }
 
-    private void castSwordBeam(Player player, double magicDamage) {
+    private void castSwordBeam(Player player, double magicDamage, String beamParticleName, double hitRadius) {
         World world = player.getWorld();
         Location eyeLocation = player.getEyeLocation();
         Vector direction = eyeLocation.getDirection().normalize();
 
         double range = plugin.getConfig().getDouble("weapon.skill-range", 10.0);
         double step = Math.max(0.2, plugin.getConfig().getDouble("weapon.skill-step", 0.4));
-        double hitRadius = plugin.getConfig().getDouble("weapon.skill-hit-radius", 0.9);
         boolean stopOnSolid = plugin.getConfig().getBoolean("weapon.stop-on-solid-block", true);
 
-        Particle beamParticle = CompatUtil.resolveParticle(
-                plugin.getConfig().getString("weapon.beam-particle", "FLAME"),
-                Particle.FLAME
-        );
+        Particle beamParticle = CompatUtil.resolveParticle(beamParticleName, Particle.FLAME);
         Particle hitParticle = CompatUtil.resolveParticle(
                 plugin.getConfig().getString("weapon.hit-particle", "SWEEP_ATTACK"),
                 Particle.SWEEP_ATTACK

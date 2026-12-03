@@ -7,6 +7,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.Locale;
 
@@ -15,9 +17,6 @@ public final class CompatUtil {
     private CompatUtil() {
     }
 
-    /**
-     * Lay Attribute an toan xuyen suot Paper 1.20.4 - 1.21.4.
-     */
     public static Attribute resolveAttribute(String modernKey, String legacyKey) {
         Attribute attr = Registry.ATTRIBUTE.get(NamespacedKey.minecraft(modernKey));
         if (attr != null) {
@@ -40,6 +39,14 @@ public final class CompatUtil {
 
     public static Attribute movementSpeedAttribute() {
         return resolveAttribute("movement_speed", "generic.movement_speed");
+    }
+
+    public static Attribute armorAttribute() {
+        return resolveAttribute("armor", "generic.armor");
+    }
+
+    public static Attribute armorToughnessAttribute() {
+        return resolveAttribute("armor_toughness", "generic.armor_toughness");
     }
 
     public static double getMaxHealth(LivingEntity entity) {
@@ -66,6 +73,17 @@ public final class CompatUtil {
     @SuppressWarnings("deprecation")
     public static Enchantment resolveEnchantment(String minecraftKey) {
         return Registry.ENCHANTMENT.get(NamespacedKey.minecraft(minecraftKey));
+    }
+
+    public static void addGlow(ItemMeta meta) {
+        if (meta == null) {
+            return;
+        }
+        Enchantment unbreaking = resolveEnchantment("unbreaking");
+        if (unbreaking != null) {
+            meta.addEnchant(unbreaking, 1, true);
+        }
+        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
     }
 
     public static Particle resolveParticle(String name, Particle fallback) {

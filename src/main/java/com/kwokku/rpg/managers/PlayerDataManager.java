@@ -8,6 +8,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,6 +24,7 @@ public final class PlayerDataManager {
     private final File file;
     private FileConfiguration config;
     private final Map<UUID, PlayerProfile> profiles = new HashMap<>();
+    private final Map<UUID, Long> attackCharmExpiry = new HashMap<>();
 
     public PlayerDataManager(KwokkuRPG plugin) {
         this.plugin = plugin;
@@ -132,18 +135,103 @@ public final class PlayerDataManager {
         return profile.getDamageStatLevel() * perLevel;
     }
 
-    public double getDamageMultiplier(UUID uuid) {
-        PlayerProfile profile = getProfile(uuid);
-        return 1.0 + (getBonusDamagePercent(profile) / 100.0);
+    public void activateAttackCharm(UUID uuid, int durationSeconds) {
+        attackCharmExpiry.put(uuid, System.currentTimeMillis() + (durationSeconds * 1000L));
+    }
+
+    public boolean hasActiveAttackCharm(UUID uuid) {
+        Long expiry = attackCharmExpiry.get(uuid);
+        if (expiry == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() >= expiry) {
+            attackCharmExpiry.remove(uuid);
+            return false;
+        }
+        return true;
+    }
+
+    public double getTotalDamageMultiplier(Player player) {
+        PlayerProfile profile = getProfile(player.getUniqueId());
+        double statPercent = getBonusDamagePercent(profile);
+        double gearPercent = getEquippedDamageBonusPercent(player);
+        double charmPercent = hasActiveAttackCharm(player.getUniqueId())
+                ? plugin.getConfig().getDouble("consumables.charm-damage-percent", 25.0)
+                : 0.0;
+        return 1.0 + ((statPercent + gearPercent + charmPercent) / 100.0);
+    }
+
+    public double getEquippedHealthBonus(Player player) {
+        WeaponManager weapons = plugin.getWeaponManager();
+        double total = 0.0;
+        for (ItemStack item : getActiveGear(player)) {
+            total += weapons.getBonusHealth(item);
+        }
+        return total;
+    }
+
+    public double getEquippedDamageBonusPercent(Player player) {
+        WeaponManager weapons = plugin.getWeaponManager();
+        double total = 0.0;
+        for (ItemStack item : getActiveGear(player)) {
+            total += weapons.getBonusDamagePercent(item);
+        }
+        return total;
+    }
+
+    public double getEquippedLifestealPercent(Player player) {
+        WeaponManager weapons = plugin.getWeaponManager();
+        double total = 0.0;
+        for (ItemStack item : getActiveGear(player)) {
+            total += weapons.getLifestealPercent(item);
+        }
+        return Math.min(50.0, total);
+    }
+
+    public double getEquippedCooldownReductionPercent(Player player) {
+        WeaponManager weapons = plugin.getWeaponManager();
+        double total = 0.0;
+        for (ItemStack item : getActiveGear(player)) {
+            total += weapons.getCooldownReductionPercent(item);
+        }
+        return Math.min(60.0, total);
+    }
+
+    public double getEquippedMoveSpeedPercent(Player player) {
+        WeaponManager weapons = plugin.getWeaponManager();
+        double total = 0.0;
+        for (ItemStack item : getActiveGear(player)) {
+            total += weapons.getMoveSpeedPercent(item);
+        }
+        return Math.min(80.0, total);
+    }
+
+    private ItemStack[] getActiveGear(Player player) {
+        PlayerInventory inv = player.getInventory();
+        return new ItemStack[]{
+                inv.getItemInMainHand(),
+                inv.getHelmet(),
+                inv.getChestplate(),
+                inv.getLeggings(),
+                inv.getBoots()
+        };
     }
 
     public void applyStats(Player player) {
         PlayerProfile profile = getProfile(player.getUniqueId());
-        double targetMaxHealth = 20.0 + getBonusHealth(profile);
+        double targetMaxHealth = 20.0 + getBonusHealth(profile) + getEquippedHealthBonus(player);
         CompatUtil.setBaseAttribute(player, CompatUtil.maxHealthAttribute(), targetMaxHealth);
         if (player.getHealth() > targetMaxHealth) {
             player.setHealth(targetMaxHealth);
         }
+
+        double speedPercent = getEquippedMoveSpeedPercent(player);
+        double targetMoveSpeed = 0.1 * (1.0 + (speedPercent / 100.0));
+        CompatUtil.setBaseAttribute(player, CompatUtil.movementSpeedAttribute(), targetMoveSpeed);
+    }
+
+    public void clearSession(UUID uuid) {
+        attackCharmExpiry.remove(uuid);
     }
 
     public void addExp(Player player, int amount) {

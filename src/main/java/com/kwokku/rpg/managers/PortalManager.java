@@ -26,6 +26,7 @@ import org.bukkit.entity.Zombie;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -104,10 +105,50 @@ public final class PortalManager {
         return String.format(Locale.US, "%02d:%02d", minutes, seconds);
     }
 
+    public void resetCountdown() {
+        this.secondsUntilNextPortal = Math.max(60, plugin.getConfig().getInt("portal.interval-seconds", 1800));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            plugin.getScoreboardManager().updatePlayer(online);
+        }
+    }
+
     /**
-     * Tao Canh cong ngau nhien xung quanh nguoi choi dang online (ban kinh 50 - 150 block)
-     * su dung world.getHighestBlockYAt(x, z) + 1 tuong thich dia hinh kwokkuTerra.
+     * Lenh Admin /spawngate: Mo cong ngay truoc mat Admin (bam mat dat bang getHighestBlockYAt + 1),
+     * bat dau trieu hoi dot quai tinh nhue + Boss ngay lap tuc va reset dong ho 30 phut.
      */
+    public void spawnGateImmediateForAdmin(Player admin) {
+        World world = admin.getWorld();
+        Location eye = admin.getEyeLocation();
+        Vector flatDir = eye.getDirection().setY(0);
+        if (flatDir.lengthSquared() < 0.001) {
+            flatDir = new Vector(0, 0, 1);
+        } else {
+            flatDir.normalize();
+        }
+
+        int targetX = admin.getLocation().getBlockX() + (int) Math.round(flatDir.getX() * 5.0);
+        int targetZ = admin.getLocation().getBlockZ() + (int) Math.round(flatDir.getZ() * 5.0);
+        world.getChunkAt(targetX >> 4, targetZ >> 4);
+        int surfaceY = world.getHighestBlockYAt(targetX, targetZ) + 1;
+
+        Location gateLoc = new Location(world, targetX + 0.5, surfaceY, targetZ + 0.5);
+
+        if (state != PortalState.NONE) {
+            cleanupPortal();
+        }
+
+        resetCountdown();
+        initializePortalAt(gateLoc);
+
+        broadcast("&5&l✦ ADMIN " + admin.getName().toUpperCase(Locale.ROOT) + " ĐÃ TRIỆU HỒI CÁNH CỔNG HƯ KHÔNG! ✦");
+        broadcast("&fTọa độ: &eX: " + gateLoc.getBlockX()
+                + " &7| &eY: " + gateLoc.getBlockY()
+                + " &7| &eZ: " + gateLoc.getBlockZ()
+                + " &7(Thế giới: &b" + world.getName() + "&7)");
+
+        triggerPortalBattle(admin);
+    }
+
     public void spawnRandomPortal() {
         World targetWorld = resolveMainWorld();
         if (targetWorld == null) {
@@ -125,7 +166,6 @@ public final class PortalManager {
             return;
         }
 
-        // Don dep cong cu neu van dang mo
         if (state != PortalState.NONE) {
             cleanupPortal();
         }
@@ -139,18 +179,7 @@ public final class PortalManager {
             return;
         }
 
-        this.portalLocation = chosen;
-        this.ticketedChunk = chosen.getChunk();
-        this.ticketedChunk.addPluginChunkTicket(plugin);
-        this.state = PortalState.WAITING_FOR_PLAYER;
-        this.portalRemainingSeconds = plugin.getConfig().getInt("portal.idle-duration-seconds", 300);
-        this.vortexAngle = 0.0;
-        this.participants.clear();
-        this.activeWaveMobs.clear();
-        this.activeBossUuid = null;
-
-        spawnHologram(chosen);
-        startPortalVisualAndCheckTask();
+        initializePortalAt(chosen);
 
         broadcast("&5&l✦ SỰ KIỆN CÁNH CỔNG HƯ KHÔNG ĐÃ XUẤT HIỆN! ✦");
         broadcast("&fTọa độ: &eX: " + chosen.getBlockX()
@@ -162,6 +191,21 @@ public final class PortalManager {
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.playSound(online.getLocation(), "block.end_portal.spawn", 0.8f, 1.0f);
         }
+    }
+
+    private void initializePortalAt(Location location) {
+        this.portalLocation = location;
+        this.ticketedChunk = location.getChunk();
+        this.ticketedChunk.addPluginChunkTicket(plugin);
+        this.state = PortalState.WAITING_FOR_PLAYER;
+        this.portalRemainingSeconds = plugin.getConfig().getInt("portal.idle-duration-seconds", 300);
+        this.vortexAngle = 0.0;
+        this.participants.clear();
+        this.activeWaveMobs.clear();
+        this.activeBossUuid = null;
+
+        spawnHologram(location);
+        startPortalVisualAndCheckTask();
     }
 
     private Location findSafeSurfaceLocation(World world, Location center, int minRadius, int maxRadius) {
@@ -177,7 +221,6 @@ public final class PortalManager {
 
             world.getChunkAt(x >> 4, z >> 4);
 
-            // BAT BUOC dung world.getHighestBlockYAt(x, z) + 1 cho dia hinh kwokkuTerra
             int highestY = world.getHighestBlockYAt(x, z);
             int surfaceY = highestY + 1;
 
@@ -298,7 +341,6 @@ public final class PortalManager {
         this.portalRemainingSeconds = plugin.getConfig().getInt("portal.combat-timeout-seconds", 600);
         this.participants.add(triggerPlayer.getUniqueId());
 
-        // Ghi nhan them cac nguoi choi dang o gan (trong pham vi 30 block)
         for (Player nearby : portalLocation.getWorld().getPlayers()) {
             if (nearby.getLocation().distanceSquared(portalLocation) <= 900.0) {
                 this.participants.add(nearby.getUniqueId());
@@ -470,6 +512,10 @@ public final class PortalManager {
 
     public boolean isPortalMob(UUID uuid) {
         return activeWaveMobs.contains(uuid) || (activeBossUuid != null && activeBossUuid.equals(uuid));
+    }
+
+    public boolean isWaveMob(UUID uuid) {
+        return activeWaveMobs.contains(uuid);
     }
 
     public boolean isBoss(UUID uuid) {

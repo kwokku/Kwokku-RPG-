@@ -1,6 +1,11 @@
 package com.kwokku.rpg.listeners;
 
 import com.kwokku.rpg.KwokkuRPG;
+import com.kwokku.rpg.managers.CurrencyManager;
+import com.kwokku.rpg.managers.LootManager;
+import com.kwokku.rpg.utils.ColorUtil;
+import com.kwokku.rpg.utils.CompatUtil;
+import org.bukkit.Location;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -11,6 +16,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class CombatListener implements Listener {
 
@@ -31,22 +39,38 @@ public final class CombatListener implements Listener {
             plugin.getPortalManager().recordParticipant(attacker);
         }
 
-        // Tranh nhan doi sat thuong neu dang gay sat thuong tu Skill Kiem Khi
-        if (plugin.getSwordSkillListener().isApplyingSkillDamage(attacker.getUniqueId())) {
-            return;
+        if (!plugin.getSwordSkillListener().isApplyingSkillDamage(attacker.getUniqueId())) {
+            double multiplier = plugin.getPlayerDataManager().getTotalDamageMultiplier(attacker);
+            if (multiplier > 1.0) {
+                event.setDamage(event.getDamage() * multiplier);
+            }
         }
 
-        double multiplier = plugin.getPlayerDataManager().getDamageMultiplier(attacker.getUniqueId());
-        if (multiplier > 1.0) {
-            event.setDamage(event.getDamage() * multiplier);
+        // Ap dung hieu ung Hut Mau khi danh quai
+        if (event.getEntity() instanceof LivingEntity && !(event.getEntity() instanceof Player)) {
+            double lifestealPct = plugin.getPlayerDataManager().getEquippedLifestealPercent(attacker);
+            if (lifestealPct > 0.0 && !attacker.isDead()) {
+                double healAmount = event.getFinalDamage() * (lifestealPct / 100.0);
+                if (healAmount > 0.05) {
+                    double maxHp = CompatUtil.getMaxHealth(attacker);
+                    attacker.setHealth(Math.min(maxHp, attacker.getHealth() + healAmount));
+                }
+            }
         }
     }
 
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
+        Location dropLoc = entity.getLocation();
         boolean wasBoss = plugin.getPortalManager().isBoss(entity.getUniqueId());
-        boolean wasPortalMob = plugin.getPortalManager().isPortalMob(entity.getUniqueId());
+        boolean wasWaveMob = plugin.getPortalManager().isWaveMob(entity.getUniqueId());
+
+        if (wasBoss) {
+            dropBossLoot(dropLoc);
+        } else if (wasWaveMob) {
+            dropEliteLoot(dropLoc);
+        }
 
         plugin.getPortalManager().handleEntityDeath(entity);
 
@@ -59,7 +83,7 @@ public final class CombatListener implements Listener {
             return;
         }
 
-        if (wasPortalMob) {
+        if (wasWaveMob) {
             int eliteExp = plugin.getConfig().getInt("leveling.elite-kill-exp", 60);
             plugin.getPlayerDataManager().addExp(killer, eliteExp);
             return;
@@ -68,6 +92,66 @@ public final class CombatListener implements Listener {
         if (entity instanceof Enemy) {
             int mobExp = plugin.getConfig().getInt("leveling.mob-kill-exp", 25);
             plugin.getPlayerDataManager().addExp(killer, mobExp);
+        }
+    }
+
+    private void dropEliteLoot(Location loc) {
+        if (loc.getWorld() == null) {
+            return;
+        }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        CurrencyManager cm = plugin.getCurrencyManager();
+        LootManager loot = plugin.getLootManager();
+
+        double copperChance = plugin.getConfig().getDouble("drops.elite-copper-chance", 0.75);
+        if (random.nextDouble() < copperChance) {
+            int min = plugin.getConfig().getInt("drops.elite-copper-min", 1);
+            int max = plugin.getConfig().getInt("drops.elite-copper-max", 3);
+            int count = random.nextInt(min, max + 1);
+            loc.getWorld().dropItemNaturally(loc, cm.createCoin(CurrencyManager.CoinType.COPPER, count));
+        }
+
+        double gearChance = plugin.getConfig().getDouble("drops.elite-gear-chance", 0.12);
+        if (random.nextDouble() < gearChance) {
+            ItemStack gear = loot.rollRandomGearDrop(false);
+            loc.getWorld().dropItemNaturally(loc, gear);
+            for (Player near : loc.getWorld().getPlayers()) {
+                if (near.getLocation().distanceSquared(loc) <= 1600.0) {
+                    near.sendMessage(ColorUtil.toComponent(
+                            plugin.getPrefix() + "&d✦ Quái Tinh Nhuệ vừa đánh rơi trang bị RPG quý hiếm!"
+                    ));
+                }
+            }
+        }
+    }
+
+    private void dropBossLoot(Location loc) {
+        if (loc.getWorld() == null) {
+            return;
+        }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        CurrencyManager cm = plugin.getCurrencyManager();
+        LootManager loot = plugin.getLootManager();
+
+        int copperMin = plugin.getConfig().getInt("drops.boss-copper-min", 5);
+        int copperMax = plugin.getConfig().getInt("drops.boss-copper-max", 10);
+        int copperCount = random.nextInt(copperMin, copperMax + 1);
+        loc.getWorld().dropItemNaturally(loc, cm.createCoin(CurrencyManager.CoinType.COPPER, copperCount));
+
+        int silverMin = plugin.getConfig().getInt("drops.boss-silver-min", 1);
+        int silverMax = plugin.getConfig().getInt("drops.boss-silver-max", 3);
+        int silverCount = random.nextInt(silverMin, silverMax + 1);
+        loc.getWorld().dropItemNaturally(loc, cm.createCoin(CurrencyManager.CoinType.SILVER, silverCount));
+
+        double goldChance = plugin.getConfig().getDouble("drops.boss-gold-chance", 0.25);
+        if (random.nextDouble() < goldChance) {
+            loc.getWorld().dropItemNaturally(loc, cm.createCoin(CurrencyManager.CoinType.GOLD, 1));
+        }
+
+        double gearChance = plugin.getConfig().getDouble("drops.boss-gear-chance", 0.85);
+        if (random.nextDouble() < gearChance) {
+            ItemStack bossGear = loot.rollRandomGearDrop(true);
+            loc.getWorld().dropItemNaturally(loc, bossGear);
         }
     }
 
