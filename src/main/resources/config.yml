@@ -1,0 +1,60 @@
+# ==========================================================
+# Cau hinh Plugin KwokkuRPG v1.0.0
+# Ho tro ma mau & (vi du: &a, &e, &c, &6, &l...)
+# ==========================================================
+
+prefix: "&8[&6&lRPG&8] "
+
+weapon:
+  base-name: "&6&l⚔ Kiếm Tân Binh"
+  quality-name: "&aTân Binh"
+  max-enhance-level: 10
+  initial-base-damage: 6.0
+  initial-skill-damage: 8.0
+  initial-cooldown-seconds: 5.0
+  damage-per-enhance: 1.5
+  skill-damage-per-enhance: 2.0
+  cooldown-reduction-per-enhance: 0.1
+  min-cooldown-seconds: 2.0
+  skill-range: 10.0
+  skill-step: 0.4
+  skill-hit-radius: 0.9
+  beam-particle: "FLAME"
+  hit-particle: "SWEEP_ATTACK"
+  stop-on-solid-block: true
+
+leveling:
+  base-exp-required: 100
+  exp-increase-per-level: 50
+  mob-kill-exp: 25
+  elite-kill-exp: 60
+  health-per-stat-level: 2.0
+  damage-percent-per-stat-level: 5.0
+  max-health-stat-level: 20
+  max-damage-stat-level: 20
+
+portal:
+  # Ten the gioi chinh (de trong de tu dong chon the gioi Normal dau tien)
+  world-name: ""
+  # Chu ky mo cong (giay) - mac dinh 1800 giay = 30 phut
+  interval-seconds: 1800
+  # Thoi gian ton tai cong truoc khi kich hoat (giay) - mac dinh 300 giay = 5 phut
+  idle-duration-seconds: 300
+  # Thoi gian toi da cho tran chien cong sau khi kich hoat (giay)
+  combat-timeout-seconds: 600
+  # Ban kinh xuat hien ngau nhien quanh nguoi choi online
+  min-radius: 50
+  max-radius: 150
+  # Ban kinh buoc vao cong de kich hoat dot quai
+  trigger-radius: 4.5
+  # So luong quai tinh nhue trong dot 1
+  elite-mob-count: 6
+  elite-health: 40.0
+  elite-damage: 6.0
+  # Chi so Boss Cuoi
+  boss-name: "&4&l☠ CHÚA TỂ CÁNH CỔNG ☠"
+  boss-health: 220.0
+  boss-damage: 11.0
+  # Phan thuong khi ha guc Boss cho tat ca nguoi tham gia
+  boss-reward-exp: 350
+  boss-reward-skill-points: 2

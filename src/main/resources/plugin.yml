@@ -1,0 +1,31 @@
+name: KwokkuRPG
+version: '1.0.0'
+main: com.kwokku.rpg.KwokkuRPG
+api-version: '1.20'
+author: kwokku
+description: Plugin RPG sinh ton toi uu cho dia hinh kwokkuTerra
+
+commands:
+  tanbinh:
+    description: Nhan bo giap va Kiem Tan Binh (1 lan duy nhat)
+    usage: /tanbinh
+    permission: kwokkurpg.tanbinh
+  skill:
+    description: Mo bang nang cap chi so ban than bang Diem Ky Nang
+    usage: /skill
+    permission: kwokkurpg.skill
+  nangcap:
+    description: Mo bang cuong hoa vu khi RPG dang cam tren tay
+    usage: /nangcap
+    permission: kwokkurpg.nangcap
+
+permissions:
+  kwokkurpg.tanbinh:
+    description: Cho phep su dung lenh /tanbinh
+    default: true
+  kwokkurpg.skill:
+    description: Cho phep su dung lenh /skill
+    default: true
+  kwokkurpg.nangcap:
+    description: Cho phep su dung lenh /nangcap
+    default: true
