@@ -3,7 +3,7 @@ package com.kwokku.rpg.models;
 import com.kwokku.rpg.managers.CurrencyManager;
 
 public enum RpgRarity {
-    STARTER("STARTER", "&aTân Binh", false, CurrencyManager.CoinType.COPPER, 0),
+    COMMON("COMMON", "&7Thường", true, CurrencyManager.CoinType.COPPER, 2),
     RARE("RARE", "&9Hiếm", true, CurrencyManager.CoinType.COPPER, 5),
     EPIC("EPIC", "&5Sử Thi", true, CurrencyManager.CoinType.SILVER, 3),
     LEGENDARY("LEGENDARY", "&6&lTruyền Thuyết", true, CurrencyManager.CoinType.GOLD, 1);
@@ -48,6 +48,14 @@ public enum RpgRarity {
         return sellPrice;
     }
 
+    public RpgRarity nextTier() {
+        return switch (this) {
+            case COMMON -> RARE;
+            case RARE -> EPIC;
+            case EPIC, LEGENDARY -> LEGENDARY;
+        };
+    }
+
     public String getFormattedSellPrice() {
         if (!sellable || sellPrice <= 0) {
             return "&7Không thể bán";
@@ -57,13 +65,13 @@ public enum RpgRarity {
 
     public static RpgRarity fromId(String id) {
         if (id == null) {
-            return STARTER;
+            return COMMON;
         }
         for (RpgRarity rarity : values()) {
             if (rarity.id.equalsIgnoreCase(id)) {
                 return rarity;
             }
         }
-        return STARTER;
+        return COMMON;
     }
 }

@@ -18,9 +18,9 @@ import java.util.Map;
 public final class CurrencyManager {
 
     public enum CoinType {
-        COPPER("COPPER", "&6Xu Đồng", Material.COPPER_INGOT),
-        SILVER("SILVER", "&fXu Bạc", Material.IRON_NUGGET),
-        GOLD("GOLD", "&e&lXu Vàng", Material.GOLD_INGOT);
+        COPPER("COPPER", "&6Hạt Đồng", Material.RAW_COPPER),
+        SILVER("SILVER", "&fHạt Bạc", Material.IRON_NUGGET),
+        GOLD("GOLD", "&e&lVàng", Material.GOLD_INGOT);
 
         private final String id;
         private final String displayName;
@@ -62,7 +62,7 @@ public final class CurrencyManager {
             List<Component> lore = List.of(
                     ColorUtil.toItemComponent("&8&m─────────────────────"),
                     ColorUtil.toItemComponent("&7Tiền tệ chính thức trong &6KwokkuRPG&7."),
-                    ColorUtil.toItemComponent("&7Dùng để mua sắm & quy đổi tại &e/shop&7."),
+                    ColorUtil.toItemComponent("&7Kiếm từ bán đồ/thịt thối ở &e/shop &7hoặc &e/quest&7."),
                     ColorUtil.toItemComponent("&8&m─────────────────────")
             );
             meta.lore(lore);

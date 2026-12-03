@@ -24,13 +24,15 @@ public final class ScoreboardManager {
             "\u00A71\u00A7r",
             "\u00A72\u00A7r",
             "\u00A73\u00A7r",
-            "\u00A74\u00A7r"
+            "\u00A74\u00A7r",
+            "\u00A75\u00A7r"
     };
     private static final String[] TEAM_NAMES = {
             "rpg_l1",
             "rpg_l2",
             "rpg_l3",
-            "rpg_l4"
+            "rpg_l4",
+            "rpg_l5"
     };
 
     private final KwokkuRPG plugin;
@@ -47,7 +49,7 @@ public final class ScoreboardManager {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 updatePlayer(player);
             }
-        }, 20L, 20L);
+        }, 10L, 10L);
     }
 
     public void setupPlayer(Player player) {
@@ -57,7 +59,7 @@ public final class ScoreboardManager {
         Objective objective = board.registerNewObjective(
                 OBJECTIVE_NAME,
                 Criteria.DUMMY,
-                ColorUtil.toComponent("&6&lTHÔNG TIN RPG")
+                ColorUtil.toComponent("&6&lTHÔNG TIN PLAYER")
         );
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
 
@@ -66,15 +68,15 @@ public final class ScoreboardManager {
         } catch (NoSuchMethodError | UnsupportedOperationException ignored) {
         }
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             Team team = board.registerNewTeam(TEAM_NAMES[i]);
             team.addEntry(LINE_ENTRIES[i]);
-            objective.getScore(LINE_ENTRIES[i]).setScore(4 - i);
+            objective.getScore(LINE_ENTRIES[i]).setScore(5 - i);
         }
 
         UUID uuid = player.getUniqueId();
         playerBoards.put(uuid, board);
-        lastRenderedLines.put(uuid, new String[]{"", "", "", ""});
+        lastRenderedLines.put(uuid, new String[]{"", "", "", "", ""});
 
         player.setScoreboard(board);
         updatePlayer(player);
@@ -93,20 +95,25 @@ public final class ScoreboardManager {
         }
 
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(uuid);
+        int maxLevel = plugin.getPlayerDataManager().getMaxLevel();
         int percent = plugin.getPlayerDataManager().getExpPercentage(profile);
         String progressBar = ColorUtil.buildProgressBar5(percent);
+
+        int curMana = (int) Math.round(plugin.getManaManager().getCurrentMana(player));
+        int maxMana = (int) Math.round(plugin.getManaManager().getMaxMana(player));
         String portalCountdown = plugin.getPortalManager().getFormattedCountdown();
 
         String[] newLines = new String[]{
-                "&7• &fCấp độ: &aLv." + profile.getLevel(),
+                "&7• &fCấp độ: &aLv." + profile.getLevel() + "/" + maxLevel,
                 "&7• &fKinh nghiệm: &e[" + progressBar + "] " + percent + "%",
-                "&7• &fĐiểm kỹ năng: &b" + profile.getSkillPoints(),
+                "&7• &fMana: &b" + curMana + "/" + maxMana,
+                "&7• &fĐiểm kỹ năng: &d" + profile.getSkillPoints(),
                 "&7• &fCổng tiếp theo: &c" + portalCountdown
         };
 
-        String[] cached = lastRenderedLines.computeIfAbsent(uuid, k -> new String[]{"", "", "", ""});
+        String[] cached = lastRenderedLines.computeIfAbsent(uuid, k -> new String[]{"", "", "", "", ""});
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             if (!newLines[i].equals(cached[i])) {
                 Team team = board.getTeam(TEAM_NAMES[i]);
                 if (team != null) {

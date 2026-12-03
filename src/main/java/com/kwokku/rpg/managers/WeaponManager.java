@@ -13,6 +13,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -27,6 +28,7 @@ public final class WeaponManager {
 
     public static final String GEAR_TYPE_WEAPON = "WEAPON";
     public static final String GEAR_TYPE_ARMOR = "ARMOR";
+    public static final String GEAR_TYPE_ACCESSORY = "ACCESSORY";
 
     private static final UUID ATTACK_DAMAGE_MOD_UUID =
             UUID.nameUUIDFromBytes("kwokkurpg_weapon_attack_damage".getBytes(StandardCharsets.UTF_8));
@@ -50,10 +52,13 @@ public final class WeaponManager {
     private final NamespacedKey skillHitRadiusKey;
 
     private final NamespacedKey bonusHealthKey;
+    private final NamespacedKey bonusManaKey;
+    private final NamespacedKey bonusManaRegenKey;
     private final NamespacedKey bonusDamagePctKey;
     private final NamespacedKey lifestealPctKey;
     private final NamespacedKey cdrPctKey;
     private final NamespacedKey moveSpeedPctKey;
+    private final NamespacedKey luckPctKey;
     private final NamespacedKey armorPointsKey;
     private final NamespacedKey armorToughnessKey;
 
@@ -71,16 +76,19 @@ public final class WeaponManager {
         this.skillHitRadiusKey = new NamespacedKey(plugin, "skill_hit_radius");
 
         this.bonusHealthKey = new NamespacedKey(plugin, "stat_bonus_health");
+        this.bonusManaKey = new NamespacedKey(plugin, "stat_bonus_mana");
+        this.bonusManaRegenKey = new NamespacedKey(plugin, "stat_bonus_mana_regen");
         this.bonusDamagePctKey = new NamespacedKey(plugin, "stat_bonus_damage_pct");
         this.lifestealPctKey = new NamespacedKey(plugin, "stat_lifesteal_pct");
         this.cdrPctKey = new NamespacedKey(plugin, "stat_cdr_pct");
         this.moveSpeedPctKey = new NamespacedKey(plugin, "stat_move_speed_pct");
+        this.luckPctKey = new NamespacedKey(plugin, "stat_luck_pct");
         this.armorPointsKey = new NamespacedKey(plugin, "stat_armor_points");
         this.armorToughnessKey = new NamespacedKey(plugin, "stat_armor_toughness");
     }
 
-    public ItemStack createTanBinhSword() {
-        String baseName = plugin.getConfig().getString("weapon.base-name", "&6&l⚔ Kiếm Tân Binh");
+    public ItemStack createTanThuSword() {
+        String baseName = plugin.getConfig().getString("weapon.base-name", "&6&l⚔ Kiếm Tân Thủ");
         double initialBaseDamage = plugin.getConfig().getDouble("weapon.initial-base-damage", 6.0);
         double initialSkillDamage = plugin.getConfig().getDouble("weapon.initial-skill-damage", 8.0);
         double initialCooldown = plugin.getConfig().getDouble("weapon.initial-cooldown-seconds", 5.0);
@@ -89,19 +97,15 @@ public final class WeaponManager {
 
         return createRpgWeapon(
                 Material.IRON_SWORD,
-                "tanbinh_sword",
+                "tanthu_sword",
                 baseName,
-                RpgRarity.STARTER,
+                RpgRarity.COMMON,
                 initialBaseDamage,
                 initialSkillDamage,
                 initialCooldown,
                 particle,
                 radius,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                0.0
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         );
     }
 
@@ -116,10 +120,13 @@ public final class WeaponManager {
             String beamParticle,
             double hitRadius,
             double bonusHealth,
+            double bonusMana,
+            double bonusManaRegen,
             double bonusDamagePct,
             double lifestealPct,
             double cdrPct,
-            double moveSpeedPct
+            double moveSpeedPct,
+            double luckPct
     ) {
         ItemStack sword = new ItemStack(material);
         ItemMeta meta = sword.getItemMeta();
@@ -139,11 +146,7 @@ public final class WeaponManager {
         pdc.set(skillBeamParticleKey, PersistentDataType.STRING, beamParticle);
         pdc.set(skillHitRadiusKey, PersistentDataType.DOUBLE, hitRadius);
 
-        pdc.set(bonusHealthKey, PersistentDataType.DOUBLE, bonusHealth);
-        pdc.set(bonusDamagePctKey, PersistentDataType.DOUBLE, bonusDamagePct);
-        pdc.set(lifestealPctKey, PersistentDataType.DOUBLE, lifestealPct);
-        pdc.set(cdrPctKey, PersistentDataType.DOUBLE, cdrPct);
-        pdc.set(moveSpeedPctKey, PersistentDataType.DOUBLE, moveSpeedPct);
+        writeBonusStats(pdc, bonusHealth, bonusMana, bonusManaRegen, bonusDamagePct, lifestealPct, cdrPct, moveSpeedPct, luckPct);
 
         Enchantment unbreaking = CompatUtil.resolveEnchantment("unbreaking");
         if (unbreaking != null) {
@@ -163,10 +166,13 @@ public final class WeaponManager {
             double armorPoints,
             double toughnessPoints,
             double bonusHealth,
+            double bonusMana,
+            double bonusManaRegen,
             double bonusDamagePct,
             double lifestealPct,
             double cdrPct,
-            double moveSpeedPct
+            double moveSpeedPct,
+            double luckPct
     ) {
         ItemStack armor = new ItemStack(material);
         ItemMeta meta = armor.getItemMeta();
@@ -183,11 +189,7 @@ public final class WeaponManager {
         pdc.set(armorPointsKey, PersistentDataType.DOUBLE, armorPoints);
         pdc.set(armorToughnessKey, PersistentDataType.DOUBLE, toughnessPoints);
 
-        pdc.set(bonusHealthKey, PersistentDataType.DOUBLE, bonusHealth);
-        pdc.set(bonusDamagePctKey, PersistentDataType.DOUBLE, bonusDamagePct);
-        pdc.set(lifestealPctKey, PersistentDataType.DOUBLE, lifestealPct);
-        pdc.set(cdrPctKey, PersistentDataType.DOUBLE, cdrPct);
-        pdc.set(moveSpeedPctKey, PersistentDataType.DOUBLE, moveSpeedPct);
+        writeBonusStats(pdc, bonusHealth, bonusMana, bonusManaRegen, bonusDamagePct, lifestealPct, cdrPct, moveSpeedPct, luckPct);
 
         Enchantment unbreaking = CompatUtil.resolveEnchantment("unbreaking");
         if (unbreaking != null) {
@@ -199,13 +201,85 @@ public final class WeaponManager {
         return armor;
     }
 
+    public ItemStack createRpgAccessory(
+            Material material,
+            String templateId,
+            String baseName,
+            RpgRarity rarity,
+            double bonusHealth,
+            double bonusMana,
+            double bonusManaRegen,
+            double bonusDamagePct,
+            double lifestealPct,
+            double cdrPct,
+            double moveSpeedPct,
+            double luckPct
+    ) {
+        ItemStack acc = new ItemStack(material);
+        ItemMeta meta = acc.getItemMeta();
+        if (meta == null) {
+            return acc;
+        }
+
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        pdc.set(gearTypeKey, PersistentDataType.STRING, GEAR_TYPE_ACCESSORY);
+        pdc.set(itemTemplateKey, PersistentDataType.STRING, templateId);
+        pdc.set(displayBaseNameKey, PersistentDataType.STRING, baseName);
+        pdc.set(rarityKey, PersistentDataType.STRING, rarity.getId());
+        pdc.set(enhanceLevelKey, PersistentDataType.INTEGER, 0);
+
+        writeBonusStats(pdc, bonusHealth, bonusMana, bonusManaRegen, bonusDamagePct, lifestealPct, cdrPct, moveSpeedPct, luckPct);
+        CompatUtil.addGlow(meta);
+
+        acc.setItemMeta(meta);
+        refreshGearMeta(acc);
+        return acc;
+    }
+
+    private void writeBonusStats(
+            PersistentDataContainer pdc,
+            double bonusHealth,
+            double bonusMana,
+            double bonusManaRegen,
+            double bonusDamagePct,
+            double lifestealPct,
+            double cdrPct,
+            double moveSpeedPct,
+            double luckPct
+    ) {
+        pdc.set(bonusHealthKey, PersistentDataType.DOUBLE, bonusHealth);
+        pdc.set(bonusManaKey, PersistentDataType.DOUBLE, bonusMana);
+        pdc.set(bonusManaRegenKey, PersistentDataType.DOUBLE, bonusManaRegen);
+        pdc.set(bonusDamagePctKey, PersistentDataType.DOUBLE, bonusDamagePct);
+        pdc.set(lifestealPctKey, PersistentDataType.DOUBLE, lifestealPct);
+        pdc.set(cdrPctKey, PersistentDataType.DOUBLE, cdrPct);
+        pdc.set(moveSpeedPctKey, PersistentDataType.DOUBLE, moveSpeedPct);
+        pdc.set(luckPctKey, PersistentDataType.DOUBLE, luckPct);
+    }
+
     public List<ItemStack> createStarterArmor() {
         List<ItemStack> set = new ArrayList<>(4);
-        set.add(createRpgArmor(Material.IRON_HELMET, "tanbinh_helmet", "&bMũ Giáp Tân Binh", RpgRarity.STARTER, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
-        set.add(createRpgArmor(Material.IRON_CHESTPLATE, "tanbinh_chest", "&bÁo Giáp Tân Binh", RpgRarity.STARTER, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
-        set.add(createRpgArmor(Material.IRON_LEGGINGS, "tanbinh_legs", "&bQuần Giáp Tân Binh", RpgRarity.STARTER, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
-        set.add(createRpgArmor(Material.IRON_BOOTS, "tanbinh_boots", "&bGiày Giáp Tân Binh", RpgRarity.STARTER, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
+        set.add(createRpgArmor(Material.IRON_HELMET, "tanthu_helmet", "&bMũ Giáp Tân Thủ", RpgRarity.COMMON, 2.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0));
+        set.add(createRpgArmor(Material.IRON_CHESTPLATE, "tanthu_chest", "&bÁo Giáp Tân Thủ", RpgRarity.COMMON, 6.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0));
+        set.add(createRpgArmor(Material.IRON_LEGGINGS, "tanthu_legs", "&bQuần Giáp Tân Thủ", RpgRarity.COMMON, 5.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0));
+        set.add(createRpgArmor(Material.IRON_BOOTS, "tanthu_boots", "&bGiày Giáp Tân Thủ", RpgRarity.COMMON, 2.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0));
         return set;
+    }
+
+    public void applyLowDurability(ItemStack item, double remainingPercent) {
+        if (item == null || !item.hasItemMeta()) {
+            return;
+        }
+        int maxDurability = item.getType().getMaxDurability();
+        if (maxDurability <= 0) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof Damageable damageable) {
+            int remaining = Math.max(5, (int) Math.round(maxDurability * remainingPercent));
+            damageable.setDamage(Math.max(1, maxDurability - remaining));
+            item.setItemMeta(meta);
+        }
     }
 
     public boolean isRpgGear(ItemStack item) {
@@ -217,7 +291,11 @@ public final class WeaponManager {
             return false;
         }
         String type = meta.getPersistentDataContainer().get(gearTypeKey, PersistentDataType.STRING);
-        return GEAR_TYPE_WEAPON.equals(type) || GEAR_TYPE_ARMOR.equals(type);
+        return GEAR_TYPE_WEAPON.equals(type) || GEAR_TYPE_ARMOR.equals(type) || GEAR_TYPE_ACCESSORY.equals(type);
+    }
+
+    public boolean isEnhanceableGear(ItemStack item) {
+        return isRpgSword(item) || isRpgArmor(item);
     }
 
     public boolean isRpgSword(ItemStack item) {
@@ -236,9 +314,17 @@ public final class WeaponManager {
         return GEAR_TYPE_ARMOR.equals(type);
     }
 
+    public boolean isRpgAccessory(ItemStack item) {
+        if (!isRpgGear(item)) {
+            return false;
+        }
+        String type = item.getItemMeta().getPersistentDataContainer().get(gearTypeKey, PersistentDataType.STRING);
+        return GEAR_TYPE_ACCESSORY.equals(type);
+    }
+
     public RpgRarity getRarity(ItemStack item) {
         if (!isRpgGear(item)) {
-            return RpgRarity.STARTER;
+            return RpgRarity.COMMON;
         }
         String raw = item.getItemMeta().getPersistentDataContainer().get(rarityKey, PersistentDataType.STRING);
         return RpgRarity.fromId(raw);
@@ -254,6 +340,24 @@ public final class WeaponManager {
 
     public int getMaxEnhanceLevel() {
         return plugin.getConfig().getInt("weapon.max-enhance-level", 10);
+    }
+
+    /**
+     * Ti le vo nat trang bi theo cap hien tai: +0->+1 la 1%, +1->+2 la 5%, +2->+3 la 10%...
+     */
+    public double getBreakChancePercent(int currentLevel) {
+        return switch (currentLevel) {
+            case 0 -> 1.0;
+            case 1 -> 5.0;
+            case 2 -> 10.0;
+            case 3 -> 16.0;
+            case 4 -> 22.0;
+            case 5 -> 30.0;
+            case 6 -> 38.0;
+            case 7 -> 46.0;
+            case 8 -> 55.0;
+            default -> 65.0;
+        };
     }
 
     public double getBaseDamage(ItemStack item) {
@@ -300,6 +404,14 @@ public final class WeaponManager {
         return getDoubleStat(item, bonusHealthKey);
     }
 
+    public double getBonusMana(ItemStack item) {
+        return getDoubleStat(item, bonusManaKey);
+    }
+
+    public double getBonusManaRegen(ItemStack item) {
+        return getDoubleStat(item, bonusManaRegenKey);
+    }
+
     public double getBonusDamagePercent(ItemStack item) {
         return getDoubleStat(item, bonusDamagePctKey);
     }
@@ -316,6 +428,10 @@ public final class WeaponManager {
         return getDoubleStat(item, moveSpeedPctKey);
     }
 
+    public double getLuckPercent(ItemStack item) {
+        return getDoubleStat(item, luckPctKey);
+    }
+
     private double getDoubleStat(ItemStack item, NamespacedKey key) {
         if (!isRpgGear(item)) {
             return 0.0;
@@ -325,10 +441,10 @@ public final class WeaponManager {
     }
 
     /**
-     * Cuong hoa +1 cap cho vu khi RPG hoac giap RPG.
+     * Cuong hoa +1 cap: tang manh chi so, nang bac hieu ung va tu dong nang bac Hiem (Thuong -> Hiem -> Su Thi -> Truyen Thuyet).
      */
     public boolean enhanceGear(ItemStack gear) {
-        if (!isRpgGear(gear)) {
+        if (!isEnhanceableGear(gear)) {
             return false;
         }
 
@@ -347,11 +463,16 @@ public final class WeaponManager {
         int newLevel = currentLevel + 1;
         pdc.set(enhanceLevelKey, PersistentDataType.INTEGER, newLevel);
 
+        // Tu dong thang bac Pham chat (Thuong -> Hiem -> Su Thi -> Truyen Thuyet)
+        RpgRarity currentRarity = getRarity(gear);
+        RpgRarity upgradedRarity = currentRarity.nextTier();
+        pdc.set(rarityKey, PersistentDataType.STRING, upgradedRarity.getId());
+
         if (isRpgSword(gear)) {
-            double addBaseDamage = plugin.getConfig().getDouble("weapon.damage-per-enhance", 1.5);
-            double addSkillDamage = plugin.getConfig().getDouble("weapon.skill-damage-per-enhance", 2.0);
+            double addBaseDamage = plugin.getConfig().getDouble("weapon.damage-per-enhance", 1.8);
+            double addSkillDamage = plugin.getConfig().getDouble("weapon.skill-damage-per-enhance", 2.5);
             double reduceCooldown = plugin.getConfig().getDouble("weapon.cooldown-reduction-per-enhance", 0.1);
-            double minCooldown = plugin.getConfig().getDouble("weapon.min-cooldown-seconds", 2.0);
+            double minCooldown = plugin.getConfig().getDouble("weapon.min-cooldown-seconds", 1.8);
 
             double newBaseDamage = round1(getBaseDamage(gear) + addBaseDamage);
             double newSkillDamage = round1(getSkillDamage(gear) + addSkillDamage);
@@ -360,11 +481,21 @@ public final class WeaponManager {
             pdc.set(baseDamageKey, PersistentDataType.DOUBLE, newBaseDamage);
             pdc.set(skillDamageKey, PersistentDataType.DOUBLE, newSkillDamage);
             pdc.set(skillCooldownKey, PersistentDataType.DOUBLE, newCooldown);
+            pdc.set(bonusDamagePctKey, PersistentDataType.DOUBLE, round1(getBonusDamagePercent(gear) + 3.0));
         } else {
             double curArmor = getDoubleStat(gear, armorPointsKey);
             double curHealth = getBonusHealth(gear);
-            pdc.set(armorPointsKey, PersistentDataType.DOUBLE, round1(curArmor + 0.5));
-            pdc.set(bonusHealthKey, PersistentDataType.DOUBLE, round1(curHealth + 2.0));
+            pdc.set(armorPointsKey, PersistentDataType.DOUBLE, round1(curArmor + 0.8));
+            pdc.set(bonusHealthKey, PersistentDataType.DOUBLE, round1(curHealth + 3.0));
+        }
+
+        // Nang cap phu phep phat sang theo cap cuong hoa
+        Enchantment sharpness = CompatUtil.resolveEnchantment("sharpness");
+        Enchantment protection = CompatUtil.resolveEnchantment("protection");
+        if (isRpgSword(gear) && sharpness != null) {
+            meta.addEnchant(sharpness, Math.min(10, newLevel), true);
+        } else if (isRpgArmor(gear) && protection != null) {
+            meta.addEnchant(protection, Math.min(8, newLevel), true);
         }
 
         gear.setItemMeta(meta);
@@ -389,12 +520,20 @@ public final class WeaponManager {
         RpgRarity rarity = getRarity(gear);
         String baseName = pdc.getOrDefault(displayBaseNameKey, PersistentDataType.STRING, "&6&lTrang Bị RPG");
 
-        meta.displayName(ColorUtil.toItemComponent(baseName + " &e[+" + level + "]"));
+        if (isRpgAccessory(gear)) {
+            meta.displayName(ColorUtil.toItemComponent(baseName));
+        } else {
+            meta.displayName(ColorUtil.toItemComponent(baseName + " &e[+" + level + "]"));
+        }
 
         List<Component> lore = new ArrayList<>();
         lore.add(ColorUtil.toItemComponent("&8&m──────────────────────────"));
         lore.add(ColorUtil.toItemComponent("&7Phẩm chất: " + rarity.getDisplayName()));
-        lore.add(ColorUtil.toItemComponent("&7Cấp cường hóa: &e[+" + level + "/" + maxLevel + "]"));
+        if (!isRpgAccessory(gear)) {
+            lore.add(ColorUtil.toItemComponent("&7Cấp cường hóa: &e[+" + level + "/" + maxLevel + "]"));
+        } else {
+            lore.add(ColorUtil.toItemComponent("&7Loại: &bPhụ Kiện (Cầm tay phụ hoặc tay chính)"));
+        }
         lore.add(ColorUtil.toItemComponent("&8&m──────────────────────────"));
 
         if (isRpgSword(gear)) {
@@ -406,13 +545,13 @@ public final class WeaponManager {
             lore.add(ColorUtil.toItemComponent("&e&lCHỈ SỐ VŨ KHÍ"));
             lore.add(ColorUtil.toItemComponent("&7• &fSát thương vật lý: &c" + formatNumber(baseDamage)));
             lore.add(ColorUtil.toItemComponent("&8&m──────────────────────────"));
-            lore.add(ColorUtil.toItemComponent("&b&lKỸ NĂNG CHUỘT TRÁI: &fKiếm Khí"));
+            lore.add(ColorUtil.toItemComponent("&b&lKỸ NĂNG CHUỘT PHẢI: &fKiếm Khí"));
             lore.add(ColorUtil.toItemComponent("&7• &fSát thương phép: &d" + formatNumber(skillDamage)));
             lore.add(ColorUtil.toItemComponent("&7• &fTầm xa: &b" + formatNumber(range) + " block"));
             lore.add(ColorUtil.toItemComponent("&7• &fThời gian hồi chiêu: &e" + formatNumber(cooldown) + "s"));
 
             applySwordAttributes(meta, baseDamage);
-        } else {
+        } else if (isRpgArmor(gear)) {
             double armorPts = getDoubleStat(gear, armorPointsKey);
             double toughnessPts = getDoubleStat(gear, armorToughnessKey);
             lore.add(ColorUtil.toItemComponent("&e&lCHỈ SỐ PHÒNG THỦ"));
@@ -424,16 +563,26 @@ public final class WeaponManager {
         }
 
         double bonusHp = getBonusHealth(gear);
+        double bonusMana = getBonusMana(gear);
+        double bonusManaRegen = getBonusManaRegen(gear);
         double bonusDmgPct = getBonusDamagePercent(gear);
         double lifesteal = getLifestealPercent(gear);
         double cdr = getCooldownReductionPercent(gear);
         double moveSpeed = getMoveSpeedPercent(gear);
+        double luck = getLuckPercent(gear);
 
-        if (bonusHp > 0 || bonusDmgPct > 0 || lifesteal > 0 || cdr > 0 || moveSpeed > 0) {
+        if (bonusHp > 0 || bonusMana > 0 || bonusManaRegen > 0 || bonusDmgPct > 0
+                || lifesteal > 0 || cdr > 0 || moveSpeed > 0 || luck > 0) {
             lore.add(ColorUtil.toItemComponent("&8&m──────────────────────────"));
             lore.add(ColorUtil.toItemComponent("&d&lTHUỘC TÍNH ĐẶC BIỆT"));
             if (bonusHp > 0) {
                 lore.add(ColorUtil.toItemComponent("&7• &fMáu tối đa: &c+" + formatNumber(bonusHp) + " HP"));
+            }
+            if (bonusMana > 0) {
+                lore.add(ColorUtil.toItemComponent("&7• &fMana tối đa: &b+" + formatNumber(bonusMana)));
+            }
+            if (bonusManaRegen > 0) {
+                lore.add(ColorUtil.toItemComponent("&7• &fHồi Mana: &3+" + formatNumber(bonusManaRegen) + "/s"));
             }
             if (bonusDmgPct > 0) {
                 lore.add(ColorUtil.toItemComponent("&7• &fSát thương vật lý: &6+" + formatNumber(bonusDmgPct) + "%"));
@@ -447,11 +596,16 @@ public final class WeaponManager {
             if (moveSpeed > 0) {
                 lore.add(ColorUtil.toItemComponent("&7• &fTốc độ di chuyển: &e+" + formatNumber(moveSpeed) + "%"));
             }
+            if (luck > 0) {
+                lore.add(ColorUtil.toItemComponent("&7• &fMay mắn rơi đồ: &a+" + formatNumber(luck) + "%"));
+            }
         }
 
         lore.add(ColorUtil.toItemComponent("&8&m──────────────────────────"));
         lore.add(ColorUtil.toItemComponent("&7Giá bán Shop: " + rarity.getFormattedSellPrice()));
-        lore.add(ColorUtil.toItemComponent("&8Dùng &7/nangcap &8để cường hóa trang bị"));
+        if (!isRpgAccessory(gear)) {
+            lore.add(ColorUtil.toItemComponent("&8Dùng &7/nangcap &8để cường hóa trang bị"));
+        }
         meta.lore(lore);
 
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);

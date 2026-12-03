@@ -3,6 +3,7 @@ package com.kwokku.rpg.listeners;
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.managers.CooldownManager;
 import com.kwokku.rpg.managers.WeaponManager;
+import com.kwokku.rpg.utils.ColorUtil;
 import com.kwokku.rpg.utils.CompatUtil;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -38,14 +39,17 @@ public final class SwordSkillListener implements Listener {
         return applyingSkillDamage.contains(playerUuid);
     }
 
+    /**
+     * Chuyen nut kich hoat Ky nang Kiem sang CHUOT PHAI (RIGHT_CLICK_AIR / RIGHT_CLICK_BLOCK).
+     */
     @EventHandler
-    public void onSwordLeftClick(PlayerInteractEvent event) {
+    public void onSwordRightClick(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
 
         Action action = event.getAction();
-        if (action != Action.LEFT_CLICK_AIR && action != Action.LEFT_CLICK_BLOCK) {
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
 
@@ -57,9 +61,19 @@ public final class SwordSkillListener implements Listener {
             return;
         }
 
+        event.setCancelled(true);
+
         CooldownManager cooldowns = plugin.getCooldownManager();
         if (cooldowns.isOnCooldown(player.getUniqueId())) {
             cooldowns.sendCooldownActionBar(player);
+            return;
+        }
+
+        double manaCost = plugin.getConfig().getDouble("weapon.skill-mana-cost", 15.0);
+        if (!plugin.getManaManager().consumeMana(player, manaCost)) {
+            player.sendActionBar(ColorUtil.toComponent(
+                    "&c✖ Không đủ Mana để tung Skill Kiếm (Cần &b" + (int) manaCost + " Mana&c)!"
+            ));
             return;
         }
 
@@ -68,7 +82,7 @@ public final class SwordSkillListener implements Listener {
         double finalMagicDamage = baseSkillDamage * damageMultiplier;
 
         double baseCooldown = weapons.getSkillCooldown(heldItem);
-        double cdrPercent = plugin.getPlayerDataManager().getEquippedCooldownReductionPercent(player);
+        double cdrPercent = plugin.getPlayerDataManager().getTotalCooldownReductionPercent(player);
         double finalCooldown = Math.max(0.8, baseCooldown * (1.0 - (cdrPercent / 100.0)));
 
         String particleName = weapons.getSkillBeamParticle(heldItem);
@@ -124,7 +138,7 @@ public final class SwordSkillListener implements Listener {
                 }
 
                 if (plugin.getPortalManager().isPortalMob(entity.getUniqueId())) {
-                    plugin.getPortalManager().recordParticipant(player);
+                    plugin.getPortalManager().recordParticipant(player, magicDamage);
                 }
 
                 applyingSkillDamage.add(player.getUniqueId());

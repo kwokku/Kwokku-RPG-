@@ -1,35 +1,39 @@
 name: KwokkuRPG
-version: '2.0.0'
+version: '2.1.1'
 main: com.kwokku.rpg.KwokkuRPG
 api-version: '1.20'
 author: kwokku
 description: Plugin RPG sinh ton toi uu cho dia hinh kwokkuTerra
 
 commands:
-  tanbinh:
-    description: Nhan bo giap va Kiem Tan Binh (1 lan duy nhat)
-    usage: /tanbinh
-    permission: kwokkurpg.tanbinh
+  tanthu:
+    description: Nhan bo giap va Kiem Tan Thu (1 lan duy nhat)
+    usage: /tanthu
+    permission: kwokkurpg.tanthu
   skill:
     description: Mo bang nang cap chi so ban than bang Diem Ky Nang
     usage: /skill
     permission: kwokkurpg.skill
   nangcap:
-    description: Mo bang cuong hoa vu khi RPG dang cam tren tay
+    description: Mo bang cuong hoa trang bi RPG co dat do va bua bao ho
     usage: /nangcap
     permission: kwokkurpg.nangcap
   shop:
-    description: Mo cua hang RPG, quy doi tien te va ban trang bi
+    description: Mo cua hang RPG 54 o, quy doi tien te va thu mua do
     usage: /shop
     permission: kwokkurpg.shop
+  quest:
+    description: Mo bang nhiem vu ngay va tuan co dong ho reset
+    usage: /quest
+    permission: kwokkurpg.quest
   spawngate:
     description: Trieu hoi Canh Cong Hu Khong lap tuc ngay truoc mat Admin
     usage: /spawngate
     permission: kwokkurpg.admin
 
 permissions:
-  kwokkurpg.tanbinh:
-    description: Cho phep su dung lenh /tanbinh
+  kwokkurpg.tanthu:
+    description: Cho phep su dung lenh /tanthu
     default: true
   kwokkurpg.skill:
     description: Cho phep su dung lenh /skill
@@ -39,6 +43,9 @@ permissions:
     default: true
   kwokkurpg.shop:
     description: Cho phep su dung lenh /shop
+    default: true
+  kwokkurpg.quest:
+    description: Cho phep su dung lenh /quest
     default: true
   kwokkurpg.admin:
     description: Quyen quan tri trieu hoi Canh Cong lap tuc

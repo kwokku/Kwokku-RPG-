@@ -14,11 +14,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public final class TanBinhCommand implements CommandExecutor {
+public final class TanThuCommand implements CommandExecutor {
 
     private final KwokkuRPG plugin;
 
-    public TanBinhCommand(KwokkuRPG plugin) {
+    public TanThuCommand(KwokkuRPG plugin) {
         this.plugin = plugin;
     }
 
@@ -36,7 +36,7 @@ public final class TanBinhCommand implements CommandExecutor {
             return true;
         }
 
-        if (!player.hasPermission("kwokkurpg.tanbinh")) {
+        if (!player.hasPermission("kwokkurpg.tanthu")) {
             player.sendMessage(ColorUtil.toComponent(
                     plugin.getPrefix() + "&cBạn không có quyền sử dụng lệnh này!"
             ));
@@ -44,19 +44,19 @@ public final class TanBinhCommand implements CommandExecutor {
         }
 
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player.getUniqueId());
-        if (profile.hasClaimedTanBinh()) {
+        if (profile.hasClaimedTanThu()) {
             player.sendMessage(ColorUtil.toComponent(
-                    plugin.getPrefix() + "&cBạn đã nhận gói Tân Binh rồi! Mỗi tài khoản chỉ được nhận &e1 lần duy nhất&c."
+                    plugin.getPrefix() + "&cBạn đã nhận gói Tân Thủ rồi! Mỗi tài khoản chỉ được nhận &e1 lần duy nhất&c."
             ));
             player.playSound(player.getLocation(), "entity.villager.no", 1.0f, 1.0f);
             return true;
         }
 
-        profile.setClaimedTanBinh(true);
+        profile.setClaimedTanThu(true);
         plugin.getPlayerDataManager().saveProfile(profile);
 
         List<ItemStack> items = new ArrayList<>();
-        items.add(plugin.getWeaponManager().createTanBinhSword());
+        items.add(plugin.getWeaponManager().createTanThuSword());
         items.addAll(plugin.getWeaponManager().createStarterArmor());
 
         boolean dropped = false;
@@ -71,7 +71,7 @@ public final class TanBinhCommand implements CommandExecutor {
         }
 
         player.sendMessage(ColorUtil.toComponent(
-                plugin.getPrefix() + "&aChúc mừng! Bạn đã nhận &bBộ Giáp Tân Binh &avà &6&l⚔ Kiếm Tân Binh [+0]&a!"
+                plugin.getPrefix() + "&aChúc mừng! Bạn đã nhận &bBộ Giáp Tân Thủ &avà &6&l⚔ Kiếm Tân Thủ [+0]&a!"
         ));
         if (dropped) {
             player.sendMessage(ColorUtil.toComponent(

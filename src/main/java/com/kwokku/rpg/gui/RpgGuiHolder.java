@@ -11,7 +11,8 @@ public final class RpgGuiHolder implements InventoryHolder {
         UPGRADE,
         SHOP_MAIN,
         SHOP_SELL,
-        SHOP_GEAR
+        SHOP_GEAR,
+        QUEST
     }
 
     private final GuiType guiType;

@@ -16,6 +16,7 @@ public final class CooldownManager {
     private final KwokkuRPG plugin;
     private final Map<UUID, Long> cooldownExpiry = new HashMap<>();
     private final Map<UUID, Long> potionCooldownExpiry = new HashMap<>();
+    private final Map<UUID, Long> manaPotionCooldownExpiry = new HashMap<>();
     private final Map<UUID, BukkitTask> actionBarTasks = new HashMap<>();
 
     public CooldownManager(KwokkuRPG plugin) {
@@ -67,6 +68,31 @@ public final class CooldownManager {
         potionCooldownExpiry.put(uuid, System.currentTimeMillis() + millis);
     }
 
+    public boolean isManaPotionOnCooldown(UUID uuid) {
+        Long expiry = manaPotionCooldownExpiry.get(uuid);
+        if (expiry == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() >= expiry) {
+            manaPotionCooldownExpiry.remove(uuid);
+            return false;
+        }
+        return true;
+    }
+
+    public long getManaPotionRemainingMillis(UUID uuid) {
+        Long expiry = manaPotionCooldownExpiry.get(uuid);
+        if (expiry == null) {
+            return 0L;
+        }
+        return Math.max(0L, expiry - System.currentTimeMillis());
+    }
+
+    public void startManaPotionCooldown(UUID uuid, double seconds) {
+        long millis = Math.max(500L, Math.round(seconds * 1000.0));
+        manaPotionCooldownExpiry.put(uuid, System.currentTimeMillis() + millis);
+    }
+
     public void startCooldown(Player player, double durationSeconds) {
         UUID uuid = player.getUniqueId();
         long durationMillis = Math.max(500L, Math.round(durationSeconds * 1000.0));
@@ -113,6 +139,7 @@ public final class CooldownManager {
         cancelTask(uuid);
         cooldownExpiry.remove(uuid);
         potionCooldownExpiry.remove(uuid);
+        manaPotionCooldownExpiry.remove(uuid);
     }
 
     private void cancelTask(UUID uuid) {
@@ -131,5 +158,6 @@ public final class CooldownManager {
         actionBarTasks.clear();
         cooldownExpiry.clear();
         potionCooldownExpiry.clear();
+        manaPotionCooldownExpiry.clear();
     }
 }

@@ -9,6 +9,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.Locale;
 
@@ -73,6 +74,15 @@ public final class CompatUtil {
     @SuppressWarnings("deprecation")
     public static Enchantment resolveEnchantment(String minecraftKey) {
         return Registry.ENCHANTMENT.get(NamespacedKey.minecraft(minecraftKey));
+    }
+
+    @SuppressWarnings("deprecation")
+    public static PotionEffectType resolvePotionEffect(String modernKey, String legacyName) {
+        PotionEffectType type = Registry.POTION_EFFECT_TYPE.get(NamespacedKey.minecraft(modernKey));
+        if (type != null) {
+            return type;
+        }
+        return PotionEffectType.getByName(legacyName);
     }
 
     public static void addGlow(ItemMeta meta) {
