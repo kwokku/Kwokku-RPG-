@@ -1,6 +1,6 @@
-# ⚔️ KwokkuRPG v2.1.1
+# ⚔️ KwokkuRPG 
 
-Plugin **RPG sinh tồn độc lập** được tối ưu chuyên biệt cho server nhóm bạn bè sử dụng địa hình tự nhiên từ **kwokkuTerra** (tương thích Paper / Purpur / Spigot **1.20.x – 1.26.x**, yêu cầu **Java 21**).
+Plugin **RPG sinh tồn độc lập** được tối ưu chuyên biệt cho server sử dụng địa hình tự nhiên từ **kwokkuTerra** (tương thích Paper / Purpur / Spigot **1.20.x – 26.x**, yêu cầu **Java 21-25**).
 
 ---
 
@@ -56,10 +56,3 @@ Plugin **RPG sinh tồn độc lập** được tối ưu chuyên biệt cho ser
 | `/spawngate` | Triệu hồi Cánh Cổng ngay trước mặt Admin | `kwokkurpg.admin` | OP |
 
 ---
-
-## 📦 Cài đặt & Build từ mã nguồn
-
-1. Tải tệp `KwokkuRPG-2.1.1.jar` từ mục **Releases** hoặc **Actions → Artifacts**.
-2. Bỏ tệp `.jar` vào thư mục `plugins/` của server Paper / Purpur (Java 21).
-3. Khởi động lại server để tự động sinh tệp cấu hình `plugins/KwokkuRPG/config.yml` và dữ liệu người chơi `players.yml`.
-4. 
