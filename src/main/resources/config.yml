@@ -1,0 +1,86 @@
+# ==========================================================
+# Cau hinh Plugin KwokkuRPG v2.3.0
+# Ho tro ma mau & (vi du: &a, &e, &c, &6, &l...)
+# ==========================================================
+
+prefix: "&8[&6&lRPG&8] "
+
+weapon:
+  base-name: "&6&l⚔ Kiếm Tân Thủ"
+  max-enhance-level: 10
+  initial-base-damage: 6.0
+  initial-skill-damage: 8.0
+  initial-cooldown-seconds: 5.0
+  damage-per-enhance: 1.8
+  skill-damage-per-enhance: 2.5
+  cooldown-reduction-per-enhance: 0.1
+  min-cooldown-seconds: 1.8
+  skill-range: 10.0
+  skill-step: 0.4
+  skill-hit-radius: 0.9
+  skill-mana-cost: 15.0
+  beam-particle: "FLAME"
+  hit-particle: "SWEEP_ATTACK"
+  stop-on-solid-block: true
+
+mana:
+  base-max-mana: 100.0
+  base-regen-per-second: 6.0
+  bonus-mana-per-level: 15.0
+  bonus-regen-per-level: 1.5
+  sprint-drain-per-second: 7.0
+  dash-mana-cost: 20.0
+  dash-cooldown-seconds: 3.0
+  dash-power: 1.45
+
+leveling:
+  max-level: 100
+  base-exp-required: 100.0
+  exp-increase-per-level: 35.0
+  # Quai thuong ngoai tu nhien roi EXP cuc nho (0.1 - 0.3)
+  wild-mob-exp-min: 0.1
+  wild-mob-exp-max: 0.3
+  # Cong thuc EXP su kien Canh Cong nhan theo Lv Cong / Boss
+  portal-elite-exp-base: 18.0
+  portal-elite-exp-per-level: 2.5
+  portal-boss-exp-base: 30.0
+  portal-boss-exp-per-level: 5.5
+  portal-boss-exp-multiplier: 1.30
+  # Chi so nang cap trong /skill (4 nhanh)
+  health-per-stat-level: 2.0
+  damage-percent-per-stat-level: 3.0
+  luck-percent-per-stat-level: 2.0
+  cdr-percent-per-stat-level: 2.0
+  max-stat-level: 25
+
+portal:
+  world-name: ""
+  interval-seconds: 3600
+  idle-duration-seconds: 300
+  combat-timeout-seconds: 600
+  min-radius: 50
+  max-radius: 150
+  trigger-radius: 4.5
+  leash-radius: 18.0
+  elite-mob-count: 6
+  boss-reward-skill-points: 2
+
+drops:
+  wild-rotten-flesh-chance: 0.70
+  wild-gear-base-chance: 0.03
+  elite-gear-base-chance: 0.14
+  boss-gear-base-chance: 0.90
+
+consumables:
+  potion-heal-percent: 50.0
+  potion-cooldown-seconds: 10.0
+  mana-potion-percent: 60.0
+  mana-potion-cooldown-seconds: 8.0
+  charm-damage-percent: 25.0
+  charm-duration-seconds: 180
+
+bows:
+  min-draw-force: 0.5
+  wild-bow-drop-chance: 0.015
+  elite-bow-drop-chance: 0.06
+  boss-bow-drop-chance: 0.25
