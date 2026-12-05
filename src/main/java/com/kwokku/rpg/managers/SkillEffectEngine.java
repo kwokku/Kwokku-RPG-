@@ -487,12 +487,13 @@ public final class SkillEffectEngine {
             return;
         }
         World world = startLoc.getWorld();
-        Vector moveDir = direction.clone().setY(0);
-        if (moveDir.lengthSquared() < 0.001) {
-            moveDir = new Vector(1, 0, 0);
+        Vector computedMove = direction.clone().setY(0);
+        if (computedMove.lengthSquared() < 0.001) {
+            computedMove = new Vector(1, 0, 0);
         } else {
-            moveDir.normalize().multiply(0.18);
+            computedMove.normalize().multiply(0.18);
         }
+        final Vector moveVector = computedMove;
 
         Location vortexBase = startLoc.clone();
         world.playSound(vortexBase, Sound.ENTITY_ENDER_DRAGON_FLAP, 1.2f, 1.3f);
@@ -508,7 +509,7 @@ public final class SkillEffectEngine {
                     cancel();
                     return;
                 }
-                currentBase.add(moveDir);
+                currentBase.add(moveVector);
                 int groundY = world.getHighestBlockYAt(currentBase.getBlockX(), currentBase.getBlockZ());
                 if (Math.abs(groundY - currentBase.getY()) <= 4.0) {
                     currentBase.setY(groundY + 0.5);
