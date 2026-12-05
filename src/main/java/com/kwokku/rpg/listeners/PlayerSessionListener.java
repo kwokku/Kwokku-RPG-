@@ -42,7 +42,7 @@ public final class PlayerSessionListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         if (plugin.getDungeonArenaManager().isInDungeon(player.getUniqueId())) {
-            plugin.getDungeonArenaManager().leaveDungeon(player);
+            plugin.getDungeonArenaManager().handlePlayerQuit(player);
         }
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
         plugin.getPlayerDataManager().saveProfile(profile);

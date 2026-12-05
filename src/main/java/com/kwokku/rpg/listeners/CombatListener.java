@@ -3,6 +3,7 @@ package com.kwokku.rpg.listeners;
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.PortalTier;
+import com.kwokku.rpg.utils.ColorUtil;
 import com.kwokku.rpg.utils.CompatUtil;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -29,7 +30,6 @@ public final class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageByEntityEvent event) {
-        // Outgoing damage scaling for Player
         Player attacker = null;
         boolean isBow = false;
         Entity damager = event.getDamager();
@@ -40,7 +40,7 @@ public final class CombatListener implements Listener {
             isBow = true;
         }
 
-        if (attacker != null && event.getEntity() instanceof LivingEntity) {
+        if (attacker != null && event.getEntity() instanceof LivingEntity target) {
             PlayerProfile profile = plugin.getPlayerDataManager().getProfile(attacker);
             double damage = event.getDamage();
             if (!isBow) {
@@ -54,24 +54,34 @@ public final class CombatListener implements Listener {
                 }
             }
             damage *= plugin.getPlayerDataManager().getDamageMultiplier(profile, isBow);
+
+            if (plugin.getPortalManager().shouldReduceBossDamage(target)) {
+                damage *= 0.10;
+                boolean en = profile.isEnglish();
+                attacker.sendActionBar(ColorUtil.toComponent(en
+                        ? "&d💎 Crystal Shield active (-90% DMG)! Destroy the Crystal Pillars!"
+                        : "&d💎 Lá chắn Trụ Tinh Thể (-90% ST)! Hãy đập vỡ 3 trụ quanh sân!"));
+            }
+
             event.setDamage(damage);
+            plugin.getPortalManager().recordBossDamage(attacker, target, damage);
         }
 
-        // Incoming damage reduction for Player
         if (event.getEntity() instanceof Player victim) {
             PlayerProfile profile = plugin.getPlayerDataManager().getProfile(victim);
             double reduction = plugin.getPlayerDataManager().getDefenseReductionRatio(profile);
-            event.setDamage(Math.max(0.5, event.getDamage() * (1.0 - reduction)));
+            double reduced = Math.max(0.5, event.getDamage() * (1.0 - reduction));
+            event.setDamage(reduced);
+            plugin.getPlayerDataManager().tryTriggerGuardianPendant(victim, reduced);
         }
 
-        // Check Tier 5 Boss Phase 2 transition on hit
         if (event.getEntity() instanceof LivingEntity living) {
             String role = plugin.getMobManager().getMobRole(living);
             if ("BOSS".equals(role) && plugin.getMobManager().getMobTier(living) == PortalTier.TIER_5) {
                 Integer phase = living.getPersistentDataContainer().get(plugin.getKeys().bossPhase, PersistentDataType.INTEGER);
                 double maxHp = CompatUtil.getMaxHealth(living);
                 if ((phase == null || phase < 2) && (living.getHealth() - event.getFinalDamage()) <= maxHp * 0.5) {
-                    var center = plugin.getDungeonArenaManager().getArenaCenter();
+                    var center = plugin.getDungeonArenaManager().getBossArenaCenter();
                     plugin.getSkillEffectEngine().announceBossPhase2(living, center != null ? center : living.getLocation());
                 }
             }
@@ -93,6 +103,8 @@ public final class CombatListener implements Listener {
             PlayerProfile profile = plugin.getPlayerDataManager().getProfile(killer);
             boolean en = profile.isEnglish();
             double luck = plugin.getPlayerDataManager().getLuckMultiplier(profile);
+
+            plugin.getPlayerDataManager().onMobKilledByPlayer(killer);
 
             if ("BOSS".equals(role)) {
                 PortalTier tier = plugin.getMobManager().getMobTier(mob);
@@ -120,7 +132,7 @@ public final class CombatListener implements Listener {
         }
 
         if ("BOSS".equals(role) || "ELITE".equals(role)) {
-            plugin.getDungeonArenaManager().onDungeonMobKilled(mob, killer);
+            plugin.getPortalManager().handleEntityDeath(mob, killer);
         }
     }
 }

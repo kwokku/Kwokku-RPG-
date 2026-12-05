@@ -141,6 +141,14 @@ public enum SwordSkillBookType {
                 return Optional.of(type);
             }
         }
-        return Optional.empty();
+        return switch (id.trim().toLowerCase()) {
+            case "kiem_khi_chem_gio" -> Optional.of(FLAME_CRESCENT);
+            case "tram_kich_loi_dinh" -> Optional.of(THUNDER_DASH);
+            case "loc_xoay_hac_am" -> Optional.of(WHIRLWIND_CLEAVE);
+            case "boc_phat_cuong_no" -> Optional.of(CRIMSON_SLASH);
+            case "anh_sat_thuat" -> Optional.of(VOID_EXECUTION);
+            case "van_kiem_quy_tong" -> Optional.of(FROST_PIERCE);
+            default -> Optional.empty();
+        };
     }
 }

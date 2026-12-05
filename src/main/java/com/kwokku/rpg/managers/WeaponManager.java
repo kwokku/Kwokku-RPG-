@@ -3,6 +3,7 @@ package com.kwokku.rpg.managers;
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.ElementalBowType;
 import com.kwokku.rpg.models.ItemRarity;
+import com.kwokku.rpg.models.RingRelicType;
 import com.kwokku.rpg.models.SpellBookType;
 import com.kwokku.rpg.models.SwordSkillBookType;
 import com.kwokku.rpg.utils.ColorUtil;
@@ -387,11 +388,189 @@ public final class WeaponManager {
         return item;
     }
 
+    public ItemStack createRingRelic(RingRelicType relic, boolean english) {
+        ItemStack item = new ItemStack(relic.getMaterial());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(relic.getDisplayName(english)));
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + relic.getRarity().getDisplayName(english));
+            lore.addAll(relic.getPassiveLore(english));
+            lore.add(english ? "&e▸ Equip inside /k nhan" : "&e▸ Trang bị trong kho /k nhan");
+            lore.add("&8&m-------------------------");
+            meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "RING");
+            pdc.set(plugin.getKeys().legacyGearType, PersistentDataType.STRING, "RING");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, relic.getRarity().name());
+            pdc.set(plugin.getKeys().ringId, PersistentDataType.STRING, relic.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public Optional<RingRelicType> getRingRelicType(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().ringId, PersistentDataType.STRING);
+        return RingRelicType.fromId(id);
+    }
+
+    public ItemStack createBossSpecialSword(String templateId, boolean english) {
+        String id = templateId == null ? "boss_blood_moon_blade" : templateId.toLowerCase();
+        ItemRarity rarity;
+        int enhance;
+        String name;
+        SwordSkillBookType boundSkill;
+        switch (id) {
+            case "boss_abyss_sovereign_blade" -> {
+                rarity = ItemRarity.MYTHIC;
+                enhance = 6;
+                name = english ? "&4&l⚔ Abyssal Sovereign Blade" : "&4&l⚔ Kiếm Chúa Tể Vực Thẳm";
+                boundSkill = SwordSkillBookType.VOID_EXECUTION;
+            }
+            case "boss_godslayer_blade" -> {
+                rarity = ItemRarity.LEGENDARY;
+                enhance = 5;
+                name = english ? "&6&l⚔ Godslayer Greatsword" : "&6&l⚔ Thần Sát Đại Kiếm";
+                boundSkill = SwordSkillBookType.THUNDER_DASH;
+            }
+            default -> {
+                rarity = ItemRarity.EPIC;
+                enhance = 4;
+                name = english ? "&c&l⚔ Blood Moon Blade" : "&c&l⚔ Huyết Nguyệt Ma Kiếm";
+                boundSkill = SwordSkillBookType.CRIMSON_SLASH;
+            }
+        }
+        return createRpgSword(rarity, enhance, english, name, boundSkill);
+    }
+
+    public ItemStack createRpgFood(String foodId, int amount, boolean english) {
+        String id = foodId == null ? "rpg_food_bread" : foodId.toLowerCase();
+        Material mat;
+        String name;
+        List<String> lore;
+        switch (id) {
+            case "rpg_food_steak" -> {
+                mat = Material.COOKED_BEEF;
+                name = english ? "&c🥩 Prime RPG Steak" : "&c🥩 Thịt Bò Bít Tết Thượng Hạng";
+                lore = english
+                        ? List.of("&7Right-Click to consume immediately:", "&7• Restores &c+8 HP &7and &b+25 Mana&7.")
+                        : List.of("&7Chuột Phải dùng ngay trong chiến đấu:", "&7• Hồi &c+8 HP &7và &b+25 Mana&7.");
+            }
+            case "rpg_food_golden_apple" -> {
+                mat = Material.GOLDEN_APPLE;
+                name = english ? "&e🍎 Refined Golden Apple" : "&e🍎 Táo Vàng Tinh Luyện";
+                lore = english
+                        ? List.of("&7Right-Click to consume immediately:", "&7• Restores &c+14 HP&7, &b+45 Mana &7& &dRegen II (5s)&7.")
+                        : List.of("&7Chuột Phải dùng ngay trong chiến đấu:", "&7• Hồi &c+14 HP&7, &b+45 Mana &7và &dHồi Phục II (5s)&7.");
+            }
+            case "rpg_food_mushroom_stew" -> {
+                mat = Material.MUSHROOM_STEW;
+                name = english ? "&d🍲 Herbal Mushroom Stew" : "&d🍲 Súp Nấm Thảo Dược";
+                lore = english
+                        ? List.of("&7Right-Click to consume immediately:", "&7• Restores &c+6 HP &7and &b+40 Mana&7.")
+                        : List.of("&7Chuột Phải dùng ngay trong chiến đấu:", "&7• Hồi &c+6 HP &7và &b+40 Mana&7.");
+            }
+            default -> {
+                id = "rpg_food_bread";
+                mat = Material.BREAD;
+                name = english ? "&6🍞 Crispy Hearth Bread" : "&6🍞 Bánh Mì Nướng Giòn";
+                lore = english
+                        ? List.of("&7Right-Click to consume immediately:", "&7• Restores &c+4 HP &7and &b+15 Mana&7.")
+                        : List.of("&7Chuột Phải dùng ngay trong chiến đấu:", "&7• Hồi &c+4 HP &7và &b+15 Mana&7.");
+            }
+        }
+        ItemStack item = new ItemStack(mat, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(name));
+            meta.lore(ColorUtil.toLore(lore));
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "CONSUMABLE");
+            pdc.set(plugin.getKeys().consumableType, PersistentDataType.STRING, id);
+            pdc.set(plugin.getKeys().legacyConsumableId, PersistentDataType.STRING, id);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createMutatedRottenFlesh(int amount, boolean english) {
+        ItemStack item = new ItemStack(Material.ROTTEN_FLESH, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? "&2☣ Mutated Rotten Flesh" : "&2☣ Thịt Thối Đột Biến"));
+            meta.lore(ColorUtil.toLore(english
+                    ? List.of("&7Dropped by wild RPG monsters.", "&eSell in /k shop for Copper Coins.", "&cWarning: Toxic if eaten!")
+                    : List.of("&7Rơi từ quái vật RPG ngoài tự nhiên.", "&eBán trong /k shop để đổi Hạt Đồng.", "&cCảnh báo: Ăn vào sẽ bị Trúng Độc!")));
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().consumableType, PersistentDataType.STRING, "mutated_rotten_flesh");
+            pdc.set(plugin.getKeys().legacyConsumableId, PersistentDataType.STRING, "mutated_rotten_flesh");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getConsumableId(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return null;
+        }
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().consumableType, PersistentDataType.STRING);
+        if (id != null && !id.isEmpty()) {
+            return id;
+        }
+        return pdc.get(plugin.getKeys().legacyConsumableId, PersistentDataType.STRING);
+    }
+
     public String getItemType(ItemStack item) {
         if (item == null || !item.hasItemMeta()) {
             return null;
         }
-        return item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().itemType, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String type = pdc.get(plugin.getKeys().itemType, PersistentDataType.STRING);
+        if (type != null && !type.isEmpty()) {
+            return type;
+        }
+        String legacyGear = pdc.get(plugin.getKeys().legacyGearType, PersistentDataType.STRING);
+        if (legacyGear != null && !legacyGear.isEmpty()) {
+            if ("WEAPON".equalsIgnoreCase(legacyGear)) {
+                return "SWORD";
+            }
+            if ("ACCESSORY".equalsIgnoreCase(legacyGear)) {
+                return "RING";
+            }
+            return legacyGear.toUpperCase();
+        }
+        if (pdc.has(plugin.getKeys().legacyElementalBowId, PersistentDataType.STRING)) {
+            return "BOW";
+        }
+        if (pdc.has(plugin.getKeys().legacyStaffId, PersistentDataType.STRING)) {
+            return "STAFF";
+        }
+        if (pdc.has(plugin.getKeys().legacySpellBookId, PersistentDataType.STRING)) {
+            return "SPELLBOOK";
+        }
+        if (pdc.has(plugin.getKeys().legacySwordSkillBook, PersistentDataType.STRING)) {
+            return "SWORD_SKILL_BOOK";
+        }
+        if (pdc.has(plugin.getKeys().ringId, PersistentDataType.STRING)) {
+            return "RING";
+        }
+        String legacyCons = pdc.get(plugin.getKeys().legacyConsumableId, PersistentDataType.STRING);
+        if (legacyCons != null) {
+            if ("enhance_stone".equalsIgnoreCase(legacyCons)) {
+                return "ENHANCE_STONE";
+            }
+            if ("protection_charm".equalsIgnoreCase(legacyCons)) {
+                return "PROTECT_CHARM";
+            }
+            return "CONSUMABLE";
+        }
+        return null;
     }
 
     public ItemRarity getRarity(ItemStack item) {
@@ -413,7 +592,11 @@ public final class WeaponManager {
         if (item == null || !item.hasItemMeta()) {
             return Optional.empty();
         }
-        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().spellBookType, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().spellBookType, PersistentDataType.STRING);
+        if (id == null) {
+            id = pdc.get(plugin.getKeys().legacySpellBookId, PersistentDataType.STRING);
+        }
         return SpellBookType.fromId(id);
     }
 
@@ -421,7 +604,11 @@ public final class WeaponManager {
         if (item == null || !item.hasItemMeta()) {
             return Optional.empty();
         }
-        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().staffSpell, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().staffSpell, PersistentDataType.STRING);
+        if (id == null) {
+            id = pdc.get(plugin.getKeys().legacyInscribedSpell, PersistentDataType.STRING);
+        }
         return SpellBookType.fromId(id);
     }
 
@@ -429,7 +616,11 @@ public final class WeaponManager {
         if (item == null || !item.hasItemMeta()) {
             return Optional.empty();
         }
-        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().swordSkillBookType, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().swordSkillBookType, PersistentDataType.STRING);
+        if (id == null) {
+            id = pdc.get(plugin.getKeys().legacySwordSkillBook, PersistentDataType.STRING);
+        }
         return SwordSkillBookType.fromId(id);
     }
 
@@ -437,7 +628,11 @@ public final class WeaponManager {
         if (item == null || !item.hasItemMeta()) {
             return Optional.empty();
         }
-        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().swordSkill, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().swordSkill, PersistentDataType.STRING);
+        if (id == null) {
+            id = pdc.get(plugin.getKeys().legacySwordSkill1, PersistentDataType.STRING);
+        }
         return SwordSkillBookType.fromId(id);
     }
 
@@ -445,7 +640,11 @@ public final class WeaponManager {
         if (item == null || !item.hasItemMeta()) {
             return Optional.empty();
         }
-        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().bowType, PersistentDataType.STRING);
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().bowType, PersistentDataType.STRING);
+        if (id == null) {
+            id = pdc.get(plugin.getKeys().legacyElementalBowId, PersistentDataType.STRING);
+        }
         return ElementalBowType.fromId(id);
     }
 

@@ -155,6 +155,9 @@ public enum SpellBookType {
                 return Optional.of(type);
             }
         }
+        if ("spell_thunder".equalsIgnoreCase(id) || "THUNDER_STRIKE".equalsIgnoreCase(id)) {
+            return Optional.of(CHAIN_LIGHTNING);
+        }
         return Optional.empty();
     }
 }

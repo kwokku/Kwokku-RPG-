@@ -2,10 +2,14 @@ package com.kwokku.rpg.managers;
 
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.PlayerProfile;
+import com.kwokku.rpg.models.RingRelicType;
 import com.kwokku.rpg.utils.ColorUtil;
 import com.kwokku.rpg.utils.CompatUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -27,6 +31,7 @@ public final class PlayerDataManager {
     private final File legacyPlayersFile;
     private FileConfiguration statsConfig;
     private final Map<UUID, PlayerProfile> profiles = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> guardianPendantCooldown = new ConcurrentHashMap<>();
 
     public PlayerDataManager(KwokkuRPG plugin) {
         this.plugin = plugin;
@@ -315,9 +320,81 @@ public final class PlayerDataManager {
         return 1.0 + (statPct + ringPct + charmPct) / 100.0;
     }
 
+    public boolean hasEquippedRelic(PlayerProfile profile, RingRelicType relic) {
+        if (profile == null || relic == null) {
+            return false;
+        }
+        for (ItemStack ring : profile.getRingItems().values()) {
+            if (ring == null || !ring.hasItemMeta()) {
+                continue;
+            }
+            String id = ring.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().ringId, PersistentDataType.STRING);
+            if (relic.getId().equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public double getRingMoveSpeedPercent(PlayerProfile profile) {
+        return hasEquippedRelic(profile, RingRelicType.SWIFT_FEATHER) ? 15.0 : 0.0;
+    }
+
+    public double getRingDashManaMultiplier(PlayerProfile profile) {
+        return hasEquippedRelic(profile, RingRelicType.SWIFT_FEATHER) ? 0.5 : 1.0;
+    }
+
+    public void tryTriggerGuardianPendant(Player player, double incomingFinalDamage) {
+        if (player == null || !player.isValid() || player.isDead()) {
+            return;
+        }
+        PlayerProfile profile = getProfile(player);
+        if (!hasEquippedRelic(profile, RingRelicType.GUARDIAN_PENDANT)) {
+            return;
+        }
+        double maxHp = CompatUtil.getMaxHealth(player);
+        double projectedHp = player.getHealth() - incomingFinalDamage;
+        if (projectedHp <= 0.0 || projectedHp > maxHp * 0.30) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long expire = guardianPendantCooldown.getOrDefault(player.getUniqueId(), 0L);
+        if (now < expire) {
+            return;
+        }
+        guardianPendantCooldown.put(player.getUniqueId(), now + 45_000L);
+        PotionEffectType abs = CompatUtil.resolvePotionEffect("absorption");
+        if (abs != null) {
+            player.addPotionEffect(new PotionEffect(abs, 200, 1, true, true, true));
+        }
+        player.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.7f, 1.4f);
+        player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1.0, 0), 20, 0.5, 0.7, 0.5, 0.1);
+        boolean en = profile.isEnglish();
+        player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&b🛡 Guardian Pendant triggered! Granted &eAbsorption II (10s)&b."
+                : "&b🛡 Ngọc Bội Hộ Thân kích hoạt! Nhận &eKhiên Hấp Thụ II (10s)&b.")));
+    }
+
+    public void onMobKilledByPlayer(Player player) {
+        if (player == null || !player.isValid() || player.isDead()) {
+            return;
+        }
+        PlayerProfile profile = getProfile(player);
+        if (hasEquippedRelic(profile, RingRelicType.SOUL_RING)) {
+            double maxHp = CompatUtil.getMaxHealth(player);
+            player.setHealth(Math.min(maxHp, player.getHealth() + 2.0));
+            double maxMana = getMaxMana(profile);
+            profile.setCurrentMana(Math.min(maxMana, profile.getCurrentMana() + 15.0));
+            player.getWorld().spawnParticle(Particle.SOUL, player.getLocation().add(0, 1.2, 0), 6, 0.35, 0.4, 0.35, 0.04);
+        }
+    }
+
     public double getSkillDamageMultiplier(PlayerProfile profile) {
         double pct = profile.getSwordLevel() * plugin.getConfig().getDouble("leveling.sword-skill-damage-per-stat-level", 3.5)
                 + getRingBonus(profile, "DAMAGE");
+        if (hasEquippedRelic(profile, RingRelicType.ELEMENTAL_RING)) {
+            pct += 15.0;
+        }
         if (profile.isDamageCharmActive()) {
             pct += plugin.getConfig().getDouble("consumables.charm-damage-percent", 25.0);
         }
@@ -352,6 +429,8 @@ public final class PlayerDataManager {
         if (player.getHealth() > maxHealth) {
             player.setHealth(maxHealth);
         }
+        double moveBonusPct = getRingMoveSpeedPercent(profile);
+        CompatUtil.setBaseAttribute(player, CompatUtil.movementSpeedAttribute(), 0.1 * (1.0 + moveBonusPct / 100.0));
     }
 
     public void startAutoSaveTask() {

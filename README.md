@@ -1,27 +1,17 @@
-# ⚔️ KwokkuRPG v2.7.0
+# KwokkuRPG v2.7.1
 
-Plugin **RPG sinh tồn độc lập** tối ưu cho **Paper / Purpur 1.21.1+** (tương thích 1.20.x – 26.x, Java 21–25), hỗ trợ song ngữ Việt / Anh (`/k lang`).
+Plugin RPG sinh tồn độc lập tối ưu cho Paper `1.21.1+` và địa hình `kwokkuTerra`.
 
-## ✨ Toàn bộ tính năng mới trong v2.7.0
-
-### 1. Hệ thống Shop 5 Danh Mục & Lệnh Song Ngữ Động (Tương thích ZNPCs)
-* **`/k shop`**: Mở Menu Tổng 27 ô gồm 5 biểu tượng Shop chuyên biệt kèm Quầy Đổi Tiền, Túi Tiền và Quầy Thu Mua:
-  1. **Đồ Ăn** (`GOLDEN_APPLE`) ➔ `/k shop doan` (VI) / `/k shop food` (EN)
-  2. **Vũ Khí & Giáp** (`DIAMOND_SWORD`) ➔ `/k shop vukhi` (VI) / `/k shop weapon` (EN)
-  3. **Nhẫn & Cổ Khí** (`EMERALD`) ➔ `/k shop nhan` (VI) / `/k shop ring` (EN)
-  4. **Thuốc & Nguyên Liệu** (`POTION`) ➔ `/k shop thuoc` (VI) / `/k shop potion` (EN)
-  5. **Sách Phép & Kỹ Năng** (`ENCHANTED_BOOK`) ➔ `/k shop sach` (VI) / `/k shop book` (EN)
-* **Ẩn/hiện lệnh động theo ngôn ngữ:** `TabCompleter` và `/k help` chỉ hiển thị từ khóa Tiếng Việt khi chọn `vi` và chỉ hiển thị từ khóa Tiếng Anh khi chọn `en`, đồng thời lệnh thực thi luôn nhận cả 2 bộ từ khóa để ZNPCs không bao giờ lỗi khi người chơi đổi ngôn ngữ.
-* **GUI 54 ô từng Shop con + Trang 2 + Nút `[ ✖ ]`:** Mỗi danh mục có GUI 54 ô riêng, phân trang tự động sang Trang 2 (nếu vượt 21 vật phẩm) và nút Barrier đỏ ở **ô 49** quay về Menu Tổng `/k shop`.
-* **Cân bằng giá Sách Phép & Sách Kỹ Năng Kiếm:** Toàn bộ 6 Sách Phép Cổ Đại + 6 Sách Kỹ Năng Kiếm đồng giá **10 Hạt Bạc / quyển** khi mua và **1 Hạt Đồng / quyển** khi bán tại Quầy Thu Mua.
-
-### 2. Dịch Chuyển Nhanh Tới Gần Cánh Cổng (`/k tpgate`)
-* Thông báo mở Cánh Cổng gửi kèm nút bấm tương tác Adventure API (`[ 🌀 BẤM VÀO ĐÂY ĐỂ DỊCH CHUYỂN TỚI GẦN CỔNG ]`).
-* Dịch chuyển tới tọa độ mặt đất an toàn cách tâm Cánh Cổng **10 – 15 block** với hồi chiêu **10 giây**.
-
-### 3. Lưu Dữ Liệu Độc Lập (`plugins/KwokkuRPG/data/player_stats.yml`)
-* Lưu riêng Level, EXP, SkillPoints, 5 nhánh `/k skill`, ngôn ngữ, số ô Nhẫn và vật phẩm trong `/k nhan` — không mất dữ liệu khi cập nhật `.jar` hay xóa map; tự động migrate từ `players.yml` cũ.
-
-### 4. `SkillEffectEngine.java` (Hiệu Ứng Boss & Sách Phép Không Cần MythicMobs)
-* Tự phóng to Boss Cánh Cổng **1.5x – 1.8x** (`Attribute.GENERIC_SCALE`) kèm vòng tròn ma pháp, hào quang dung nham, đôi cánh băng tuyết và đôi cánh Ác Quỷ chuyển đỏ Pha 2 (lặp 4 ticks).
-* 4 kỹ năng toán học hạt tích hợp Boss & Sách Phép: **Cầu Lửa Bay Đường Cong**, **Mưa Thiên Thạch**, **Tia Sét Giật Chuỗi**, **Cơn Lốc Xoáy Hút & Hất Tung**.
+## Tính năng trong v2.7.1 (Khôi phục đầy đủ v2.6.0 + Giữ nguyên nâng cấp v2.7.0)
+- **Phó bản Leo 5 Tầng chuyên biệt (`kwokku_dungeon`)**:
+  - Thế giới rỗng riêng (`VoidChunkGenerator`) với 5 `TierTheme` độc bản (Rừng Rậm, Hầm Mộ Tử Linh, Núi Lửa Hắc Diện Thạch, Đỉnh Tuyết, Ngai Vàng Vực Thẳm).
+  - Bố cục chuẩn: Khu Đường Vào (`X=0..30`), Tường Hạt Năng Lượng chặn tại `X=30`, kích hoạt Boss tại `X=34`, Sàn Đấu Boss `50x50` (`X=32..82`) và Cổng Thăng Tầng tại `X=75` (hồi `+35% HP`, `+60% Mana` khi lên tầng).
+  - Cơ chế Boss đầy đủ: **3 Trụ Tinh Thể Obsidian** (giảm 90% sát thương Boss Tầng 3 cho tới khi đập vỡ hết 3 trụ), **Bão Tuyết Frost Wyrm**, **bắn xích kéo xuống khi đứng cao**, **BossBar + đồng hồ 15:00**, **Bảng Xếp Hạng Sát Thương MVP (+1 Hạt Vàng)** và **Thưởng Chinh Phục Tháp 5/5**.
+  - Bảo vệ phó bản 12 sự kiện (chặn phá/đặt block, xô nước/lava, lửa/nổ, tắt PvP, trả về an toàn khi chết/hồi sinh/thoát game).
+  - Kết hợp `SkillEffectEngine` v2.7.0 (Boss scale 1.5x–1.8x, cánh hạt, vòng phép, 4 kỹ năng toán học & Phase 2 Tầng 5).
+- **Quái tự nhiên RPG (`MobSpawnListener`)**: Cấp độ RPG, nhân máu và tự cập nhật thanh máu trên tên khi bị đánh/hồi máu.
+- **6 Cung Nguyên Tố gốc & hiệu ứng tụ lực**: Bào Tử (`SPORE`), Lửa (`FIRE`), Băng (`ICE`), Mộc Linh (`NATURE`), Thổ Địa (`EARTH`), Cuồng Phong (`WIND`) kèm vòng xoáy tụ lực, vệt tên và 6 chiêu AOE (khối lá/đất rơi tạm an toàn & `WindCharge`).
+- **4 Cổ Khí / Nhẫn Nội Tại (`RingRelicType`)**: Ngọc Bội Hộ Thân, Lông Vũ Thần Tốc, Nhẫn Hút Linh Hồn, Nhẫn Nguyên Tố hoạt động thực trong kho `/k nhan`.
+- **Thức ăn RPG, Thịt Thối Đột Biến & 3 Kiếm Boss đặc biệt**: Bánh Mì/Bít Tết/Táo Vàng/Súp Nấm hồi Máu + Mana, Thịt Thối Đột Biến và 3 thanh kiếm Boss (Huyết Nguyệt, Thần Sát, Chúa Tể Vực Thẳm).
+- **Shop 5 Danh Mục song ngữ, `/k lang` & `/k tpgate`**: Đầy đủ 5 cửa hàng, chuyển ngôn ngữ VI/EN linh hoạt và dịch chuyển an toàn tới gần Cánh Cổng (10s CD).
+- **Lưu trữ `data/player_stats.yml` & tương thích ngược v2.6.0**: Tự di chuyển `players.yml` cũ và đọc song song mã PDC vật phẩm cũ từ v2.6.0.

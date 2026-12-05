@@ -5,6 +5,7 @@ import com.kwokku.rpg.managers.CurrencyManager;
 import com.kwokku.rpg.managers.QuestManager;
 import com.kwokku.rpg.models.ElementalBowType;
 import com.kwokku.rpg.models.ItemRarity;
+import com.kwokku.rpg.models.RingRelicType;
 import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.ShopCategory;
 import com.kwokku.rpg.models.ShopOffer;
@@ -58,14 +59,12 @@ public final class RpgGuiManager {
 
     private void initShopCatalog() {
         // 1. FOOD SHOP (/k shop doan | /k shop food)
-        registerOffer(ShopCategory.FOOD, new ShopOffer("food_bread", CurrencyManager.COPPER, 1,
-                en -> plugin.getWeaponManager().createShopFoodItem(Material.BREAD, 16,
-                        "&e🍞 Bánh Mì Nóng x16", "&e🍞 Fresh Bread x16",
-                        "Lương thực cơ bản giá rẻ cho hành trình dài.", "Affordable staple food for long journeys.", en)));
-        registerOffer(ShopCategory.FOOD, new ShopOffer("food_steak", CurrencyManager.COPPER, 2,
-                en -> plugin.getWeaponManager().createShopFoodItem(Material.COOKED_BEEF, 8,
-                        "&6🥩 Thịt Bò Nướng x8", "&6🥩 Grilled Steak x8",
-                        "Hồi phục độ no nhanh khi chiến đấu.", "Restores high saturation during combat.", en)));
+        registerOffer(ShopCategory.FOOD, new ShopOffer("food_bread", CurrencyManager.COPPER, 2,
+                en -> plugin.getWeaponManager().createRpgFood("rpg_food_bread", 4, en)));
+        registerOffer(ShopCategory.FOOD, new ShopOffer("food_steak", CurrencyManager.COPPER, 4,
+                en -> plugin.getWeaponManager().createRpgFood("rpg_food_steak", 4, en)));
+        registerOffer(ShopCategory.FOOD, new ShopOffer("food_mushroom_stew", CurrencyManager.SILVER, 1,
+                en -> plugin.getWeaponManager().createRpgFood("rpg_food_mushroom_stew", 2, en)));
         registerOffer(ShopCategory.FOOD, new ShopOffer("food_pork", CurrencyManager.COPPER, 2,
                 en -> plugin.getWeaponManager().createShopFoodItem(Material.COOKED_PORKCHOP, 8,
                         "&6🍖 Thịt Heo Nướng x8", "&6🍖 Roasted Porkchop x8",
@@ -87,9 +86,7 @@ public final class RpgGuiManager {
                         "&6🥕 Cà Rốt Vàng x8", "&6🥕 Golden Carrot x8",
                         "Độ no cực đại, chuẩn mực cho leo Phó Bản.", "Peak saturation ideal for Gate Dungeons.", en)));
         registerOffer(ShopCategory.FOOD, new ShopOffer("food_golden_apple", CurrencyManager.SILVER, 2,
-                en -> plugin.getWeaponManager().createShopFoodItem(Material.GOLDEN_APPLE, 1,
-                        "&e🍎 Táo Vàng", "&e🍎 Golden Apple",
-                        "Tăng hấp thụ sát thương & hồi máu tức thì.", "Grants Absorption and Regeneration.", en)));
+                en -> plugin.getWeaponManager().createRpgFood("rpg_food_golden_apple", 1, en)));
         registerOffer(ShopCategory.FOOD, new ShopOffer("food_enchanted_gapple", CurrencyManager.GOLD, 3,
                 en -> plugin.getWeaponManager().createShopFoodItem(Material.ENCHANTED_GOLDEN_APPLE, 1,
                         "&d&l🍎 Táo Vàng Phù Phép", "&d&l🍎 Enchanted Golden Apple",
@@ -169,6 +166,10 @@ public final class RpgGuiManager {
                         en -> plugin.getWeaponManager().createSpecificRing(bonusType, tier, en)
                 ));
             }
+        }
+        for (RingRelicType relic : RingRelicType.values()) {
+            registerOffer(ShopCategory.RING, new ShopOffer("relic_" + relic.getId(), CurrencyManager.GOLD, relic.getGoldPrice(),
+                    en -> plugin.getWeaponManager().createRingRelic(relic, en)));
         }
         registerOffer(ShopCategory.RING, new ShopOffer("ring_mystery_legendary", CurrencyManager.GOLD, 12,
                 en -> plugin.getWeaponManager().createRing(ItemRarity.LEGENDARY, en)));

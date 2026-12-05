@@ -25,6 +25,19 @@ public final class ItemKeys {
     public final NamespacedKey bossPhase;
     public final NamespacedKey shopOfferId;
 
+    // v2.6.0 legacy compatibility & restored mechanic keys
+    public final NamespacedKey legacyGearType;
+    public final NamespacedKey legacyConsumableId;
+    public final NamespacedKey legacyElementalBowId;
+    public final NamespacedKey legacyStaffId;
+    public final NamespacedKey legacySpellBookId;
+    public final NamespacedKey legacyInscribedSpell;
+    public final NamespacedKey legacySwordSkill1;
+    public final NamespacedKey legacySwordSkillBook;
+    public final NamespacedKey crystalPillar;
+    public final NamespacedKey wildMobLevel;
+    public final NamespacedKey tempFallingBlock;
+
     public ItemKeys(KwokkuRPG plugin) {
         this.itemType = new NamespacedKey(plugin, "rpg_item_type");
         this.rarity = new NamespacedKey(plugin, "rpg_rarity");
@@ -45,5 +58,17 @@ public final class ItemKeys {
         this.mobTier = new NamespacedKey(plugin, "rpg_mob_tier");
         this.bossPhase = new NamespacedKey(plugin, "rpg_boss_phase");
         this.shopOfferId = new NamespacedKey(plugin, "rpg_shop_offer_id");
+
+        this.legacyGearType = new NamespacedKey(plugin, "rpg_gear_type");
+        this.legacyConsumableId = new NamespacedKey(plugin, "rpg_consumable_id");
+        this.legacyElementalBowId = new NamespacedKey(plugin, "elemental_bow_id");
+        this.legacyStaffId = new NamespacedKey(plugin, "rpg_staff_id");
+        this.legacySpellBookId = new NamespacedKey(plugin, "rpg_spellbook_id");
+        this.legacyInscribedSpell = new NamespacedKey(plugin, "staff_inscribed_spell");
+        this.legacySwordSkill1 = new NamespacedKey(plugin, "sword_skill_1");
+        this.legacySwordSkillBook = new NamespacedKey(plugin, "sword_skill_book");
+        this.crystalPillar = new NamespacedKey(plugin, "rpg_crystal_pillar");
+        this.wildMobLevel = new NamespacedKey(plugin, "rpg_wild_mob_level");
+        this.tempFallingBlock = new NamespacedKey(plugin, "kwokku_temp_falling_block");
     }
 }

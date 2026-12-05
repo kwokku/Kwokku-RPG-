@@ -1,6 +1,7 @@
 package com.kwokku.rpg.listeners;
 
 import com.kwokku.rpg.KwokkuRPG;
+import com.kwokku.rpg.models.PlayerProfile;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -43,7 +44,9 @@ public final class MovementListener implements Listener {
         if (plugin.getCooldownManager().isOnCooldown(player.getUniqueId(), "dash")) {
             return;
         }
-        double manaCost = plugin.getConfig().getDouble("mana.dash-mana-cost", 20.0);
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        double baseCost = plugin.getConfig().getDouble("mana.dash-mana-cost", 20.0);
+        double manaCost = baseCost * plugin.getPlayerDataManager().getRingDashManaMultiplier(profile);
         if (!plugin.getManaManager().consumeMana(player, manaCost)) {
             return;
         }

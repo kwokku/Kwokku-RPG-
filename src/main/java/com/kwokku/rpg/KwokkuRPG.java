@@ -8,6 +8,7 @@ import com.kwokku.rpg.listeners.DungeonListener;
 import com.kwokku.rpg.listeners.ElementalBowListener;
 import com.kwokku.rpg.listeners.EquipmentListener;
 import com.kwokku.rpg.listeners.GuiListener;
+import com.kwokku.rpg.listeners.MobSpawnListener;
 import com.kwokku.rpg.listeners.MovementListener;
 import com.kwokku.rpg.listeners.PlayerSessionListener;
 import com.kwokku.rpg.listeners.StaffSkillListener;
@@ -46,6 +47,7 @@ public final class KwokkuRPG extends JavaPlugin {
     private QuestManager questManager;
     private ScoreboardManager scoreboardManager;
     private RpgGuiManager guiManager;
+    private ElementalBowListener elementalBowListener;
 
     @Override
     public void onEnable() {
@@ -65,6 +67,7 @@ public final class KwokkuRPG extends JavaPlugin {
         this.questManager = new QuestManager(this);
         this.scoreboardManager = new ScoreboardManager(this);
         this.guiManager = new RpgGuiManager(this);
+        this.elementalBowListener = new ElementalBowListener(this);
 
         registerCommands();
         registerListeners();
@@ -73,23 +76,27 @@ public final class KwokkuRPG extends JavaPlugin {
         this.portalManager.startScheduler();
         this.scoreboardManager.startTask();
         this.playerDataManager.startAutoSaveTask();
+        this.elementalBowListener.startScheduler();
 
-        getLogger().info("KwokkuRPG v2.7.0 da khoi dong thanh cong!");
+        getLogger().info("KwokkuRPG v2.7.1 da khoi dong thanh cong!");
     }
 
     @Override
     public void onDisable() {
+        if (this.elementalBowListener != null) {
+            this.elementalBowListener.shutdown();
+        }
         if (this.mobManager != null) {
             this.mobManager.stopAllBossAi();
         }
         if (this.skillEffectEngine != null) {
             this.skillEffectEngine.clearAllBossVisuals();
         }
-        if (this.dungeonArenaManager != null) {
-            this.dungeonArenaManager.endDungeonRun();
-        }
         if (this.portalManager != null) {
-            this.portalManager.closeGate();
+            this.portalManager.shutdown();
+        }
+        if (this.dungeonArenaManager != null) {
+            this.dungeonArenaManager.shutdown();
         }
         if (this.playerDataManager != null) {
             this.playerDataManager.saveAll();
@@ -110,9 +117,10 @@ public final class KwokkuRPG extends JavaPlugin {
         pm.registerEvents(new PlayerSessionListener(this), this);
         pm.registerEvents(new CombatListener(this), this);
         pm.registerEvents(new DungeonListener(this), this);
+        pm.registerEvents(new MobSpawnListener(this), this);
         pm.registerEvents(new SwordSkillListener(this), this);
         pm.registerEvents(new StaffSkillListener(this), this);
-        pm.registerEvents(new ElementalBowListener(this), this);
+        pm.registerEvents(this.elementalBowListener, this);
         pm.registerEvents(new ConsumableListener(this), this);
         pm.registerEvents(new EquipmentListener(this), this);
         pm.registerEvents(new MovementListener(this), this);
