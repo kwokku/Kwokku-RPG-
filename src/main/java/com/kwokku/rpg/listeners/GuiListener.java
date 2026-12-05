@@ -40,7 +40,7 @@ public final class GuiListener implements Listener {
     }
 
     private boolean isEnhanceInputSlot(int raw) {
-        return raw == 10 || raw == 12 || raw == 14;
+        return raw == 11 || raw == 13;
     }
 
     @EventHandler
@@ -116,6 +116,7 @@ public final class GuiListener implements Listener {
                         } else if (raw == 16) {
                             handleForgeRepair(player, top);
                         } else if (raw == 22) {
+                            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
                             player.closeInventory();
                         }
                     } else if (collectOrDouble) {
@@ -200,16 +201,13 @@ public final class GuiListener implements Listener {
         String type = plugin.getWeaponManager().getItemType(clicked);
         int targetSlot = -1;
         if ("SWORD".equals(type) || "ARMOR".equals(type) || "STAFF".equals(type)) {
-            if (isSlotEmpty(top, 10)) targetSlot = 10;
-        } else if ("ENHANCE_STONE".equals(type) || "SPELLBOOK".equals(type) || "SWORD_SKILL_BOOK".equals(type)) {
-            if (isSlotEmpty(top, 12)) targetSlot = 12;
-        } else if ("PROTECT_CHARM".equals(type)) {
-            if (isSlotEmpty(top, 14)) targetSlot = 14;
+            if (isSlotEmpty(top, 11)) targetSlot = 11;
+        } else if ("ENHANCE_STONE".equals(type) || "SPELLBOOK".equals(type) || "SWORD_SKILL_BOOK".equals(type) || "PROTECT_CHARM".equals(type)) {
+            if (isSlotEmpty(top, 13)) targetSlot = 13;
         }
         if (targetSlot == -1) {
-            if (isSlotEmpty(top, 10)) targetSlot = 10;
-            else if (isSlotEmpty(top, 12)) targetSlot = 12;
-            else if (isSlotEmpty(top, 14)) targetSlot = 14;
+            if (isSlotEmpty(top, 11)) targetSlot = 11;
+            else if (isSlotEmpty(top, 13)) targetSlot = 13;
         }
         if (targetSlot != -1) {
             top.setItem(targetSlot, clicked.clone());
@@ -224,14 +222,14 @@ public final class GuiListener implements Listener {
 
     private void handleForgeRepair(Player player, Inventory top) {
         boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
-        ItemStack slot1 = top.getItem(10);
+        ItemStack slot1 = top.getItem(11);
         if (slot1 != null && !slot1.getType().isAir() && plugin.getWeaponManager().repairItem(slot1)) {
-            top.setItem(10, slot1);
+            top.setItem(11, slot1);
             plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "REPAIR", 1);
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.2f);
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                    ? "&aRepaired the item placed in Slot 1!"
-                    : "&aĐã sửa chữa bền bỉ lại trang bị trong Ô 1!")));
+                    ? "&aRepaired the item in the Forge slot to 100%!"
+                    : "&aĐã sửa chữa bền bỉ 100% cho trang bị trong Lò Rèn!")));
             return;
         }
         ItemStack hand = player.getInventory().getItemInMainHand();
@@ -239,14 +237,14 @@ public final class GuiListener implements Listener {
             plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "REPAIR", 1);
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.2f);
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                    ? "&aRepaired the item in your hand!"
-                    : "&aĐã sửa chữa bền bỉ lại trang bị đang cầm trên tay!")));
+                    ? "&aRepaired the item in your hand to 100%!"
+                    : "&aĐã sửa chữa bền bỉ 100% cho trang bị đang cầm trên tay!")));
             return;
         }
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
         player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                ? "&ePlace a damaged item in Slot 1 (or hold it in hand) to repair!"
-                : "&eHãy đặt trang bị bị hao mòn vào Ô 1 (hoặc cầm trên tay) để sửa!")));
+                ? "&ePlace a damaged item in the left slot (or hold it) to repair!"
+                : "&eHãy đặt trang bị bị hao mòn vào ô bên trái (hoặc cầm trên tay) để sửa!")));
     }
 
     @EventHandler
@@ -260,9 +258,8 @@ public final class GuiListener implements Listener {
         }
         switch (holder.getGuiType()) {
             case ENHANCE -> {
-                returnSlot(player, top, 10);
-                returnSlot(player, top, 12);
-                returnSlot(player, top, 14);
+                returnSlot(player, top, 11);
+                returnSlot(player, top, 13);
             }
             case SELL -> {
                 for (int i = 0; i < 18; i++) {
@@ -270,7 +267,6 @@ public final class GuiListener implements Listener {
                 }
             }
             case RINGS -> {
-                // Rings are saved atomically on every click; just refresh attributes cleanly without sweeping UI icons.
                 plugin.getPlayerDataManager().applyPlayerAttributes(player);
             }
             default -> {
@@ -400,13 +396,14 @@ public final class GuiListener implements Listener {
         }
     }
 
+    // Exact 2.6.0 Skill GUI buttons: 6 (Health), 15 (Defense), 24 (Sword), 33 (Bow), 42 (Luck), 44 (Close)
     private void handleSkillClick(Player player, int slot) {
-        if (slot == 26) {
+        if (slot == 44) {
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
             player.closeInventory();
             return;
         }
-        if (slot != 1 && slot != 10 && slot != 19 && slot != 20 && slot != 13) {
+        if (slot != 6 && slot != 15 && slot != 24 && slot != 33 && slot != 42) {
             return;
         }
 
@@ -421,31 +418,31 @@ public final class GuiListener implements Listener {
 
         boolean upgraded = false;
         switch (slot) {
-            case 1 -> {
+            case 6 -> {
                 if (profile.getHealthLevel() < maxStat) {
                     profile.setHealthLevel(profile.getHealthLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 10 -> {
+            case 15 -> {
                 if (profile.getDefenseLevel() < maxStat) {
                     profile.setDefenseLevel(profile.getDefenseLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 19 -> {
+            case 24 -> {
                 if (profile.getSwordLevel() < maxStat) {
                     profile.setSwordLevel(profile.getSwordLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 20 -> {
+            case 33 -> {
                 if (profile.getBowLevel() < maxStat) {
                     profile.setBowLevel(profile.getBowLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 13 -> {
+            case 42 -> {
                 if (profile.getLuckLevel() < maxStat) {
                     profile.setLuckLevel(profile.getLuckLevel() + 1);
                     upgraded = true;
@@ -457,43 +454,49 @@ public final class GuiListener implements Listener {
         }
 
         if (!upgraded) {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&eThis stat is already maxed!" : "&eChỉ số này đã đạt cấp tối đa!")));
             return;
         }
         profile.setSkillPoints(profile.getSkillPoints() - 1);
         plugin.getPlayerDataManager().applyPlayerAttributes(player);
         plugin.getPlayerDataManager().saveProfile(profile);
+        plugin.getScoreboardManager().updateScoreboard(player);
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.3f);
         plugin.getGuiManager().openSkillGui(player);
     }
 
+    // Exact 2.6.0 Forge inputs: slot 11 (gear), slot 13 (stone/book/charm or empty to spend 1 Skill Point)
     private void handleEnhanceOrInfuse(Player player, Inventory inv) {
-        boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
-        ItemStack slot1 = inv.getItem(10);
-        ItemStack slot2 = inv.getItem(12);
-        ItemStack slot3 = inv.getItem(14);
-        if (slot1 == null || slot2 == null) {
-            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cPlace target gear and material first!" : "&cHãy đặt trang bị và nguyên liệu vào Ô 1 & Ô 2 trước!")));
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        boolean en = profile.isEnglish();
+        ItemStack slot1 = inv.getItem(11);
+        ItemStack slot2 = inv.getItem(13);
+        if (slot1 == null || slot1.getType().isAir()) {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&cPlace an RPG Sword, Armor or Staff in the left slot first!"
+                    : "&cHãy đặt Kiếm, Giáp RPG hoặc Pháp Trượng vào ô bên trái trước!")));
             return;
         }
 
         String type1 = plugin.getWeaponManager().getItemType(slot1);
-        String type2 = plugin.getWeaponManager().getItemType(slot2);
+        String type2 = (slot2 != null && !slot2.getType().isAir()) ? plugin.getWeaponManager().getItemType(slot2) : null;
 
-        // Staff + SpellBook Infusion
+        // 1. Staff + SpellBook Infusion
         if ("STAFF".equals(type1) && "SPELLBOOK".equals(type2)) {
             Optional<SpellBookType> book = plugin.getWeaponManager().getSpellBook(slot2);
             if (book.isPresent()) {
                 Optional<StaffType> elemStaff = plugin.getWeaponManager().getStaffType(slot1);
                 if (elemStaff.isPresent()) {
-                    inv.setItem(10, plugin.getWeaponManager().createElementalStaff(elemStaff.get(), book.get(), en));
+                    inv.setItem(11, plugin.getWeaponManager().createElementalStaff(elemStaff.get(), book.get(), en));
                 } else {
                     ItemRarity rarity = plugin.getWeaponManager().getRarity(slot1);
-                    inv.setItem(10, plugin.getWeaponManager().createMagicStaff(rarity, book.get(), en));
+                    inv.setItem(11, plugin.getWeaponManager().createMagicStaff(rarity, book.get(), en));
                 }
-                decrementSlot(inv, 12);
+                decrementSlot(inv, 13);
                 plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "INFUSE", 1);
-                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.3f);
+                player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1.0f, 1.2f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&aInfused " + book.get().getName(true) + " &aonto your Magic Staff!"
                         : "&aĐã ép thành công " + book.get().getName(false) + " &alên Pháp Trượng!")));
@@ -501,16 +504,16 @@ public final class GuiListener implements Listener {
             }
         }
 
-        // Sword + Sword Skill Book Infusion
+        // 2. Sword + Sword Skill Book Infusion
         if ("SWORD".equals(type1) && "SWORD_SKILL_BOOK".equals(type2)) {
             Optional<SwordSkillBookType> skillBook = plugin.getWeaponManager().getSwordSkillBook(slot2);
             if (skillBook.isPresent()) {
                 ItemRarity rarity = plugin.getWeaponManager().getRarity(slot1);
                 int curLvl = plugin.getWeaponManager().getEnhanceLevel(slot1);
-                inv.setItem(10, plugin.getWeaponManager().createRpgSword(rarity, curLvl, en, null, skillBook.get()));
-                decrementSlot(inv, 12);
+                inv.setItem(11, plugin.getWeaponManager().createRpgSword(rarity, curLvl, en, null, skillBook.get()));
+                decrementSlot(inv, 13);
                 plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "INFUSE", 1);
-                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.3f);
+                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.25f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&aInfused " + skillBook.get().getName(true) + " &aonto your RPG Sword!"
                         : "&aĐã ép thành công " + skillBook.get().getName(false) + " &alên Kiếm RPG!")));
@@ -518,20 +521,35 @@ public final class GuiListener implements Listener {
             }
         }
 
-        // Sword or Armor + Enhance Stone
-        if (("SWORD".equals(type1) || "ARMOR".equals(type1)) && "ENHANCE_STONE".equals(type2)) {
+        // 3. Sword or Armor Enhancement (Stone in slot 13, OR Protection Charm in slot 13 + 1 SP, OR empty slot 13 + 1 SP)
+        if ("SWORD".equals(type1) || "ARMOR".equals(type1)) {
             int maxLvl = plugin.getConfig().getInt("weapon.max-enhance-level", 10);
             int curLvl = plugin.getWeaponManager().getEnhanceLevel(slot1);
             if (curLvl >= maxLvl) {
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&eItem is already at max enhance level!" : "&eTrang bị đã đạt cấp cường hóa tối đa!")));
                 return;
             }
-            boolean hasCharm = slot3 != null && "PROTECT_CHARM".equals(plugin.getWeaponManager().getItemType(slot3));
-            decrementSlot(inv, 12);
-            plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "ENHANCE", 1);
-            if (hasCharm) {
-                decrementSlot(inv, 14);
+
+            boolean hasStone = "ENHANCE_STONE".equals(type2);
+            boolean hasCharm = "PROTECT_CHARM".equals(type2);
+
+            if (!hasStone) {
+                if (profile.getSkillPoints() < 1) {
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                            ? "&cYou need 1 Enhance Stone (in center slot) or 1 Skill Point to enhance!"
+                            : "&cBạn cần 1 Đá Cường Hóa (ở ô giữa) hoặc 1 Điểm Kỹ Năng để cường hóa!")));
+                    return;
+                }
+                profile.setSkillPoints(profile.getSkillPoints() - 1);
+                plugin.getPlayerDataManager().saveProfile(profile);
+                plugin.getScoreboardManager().updateScoreboard(player);
+            } else {
+                decrementSlot(inv, 13);
             }
+
+            plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "ENHANCE", 1);
 
             double breakChance = Math.min(0.65, curLvl == 0 ? 0.01 : curLvl * 0.05);
             boolean success = ThreadLocalRandom.current().nextDouble() >= breakChance;
@@ -546,8 +564,8 @@ public final class GuiListener implements Listener {
                 ItemStack upgraded = "SWORD".equals(type1)
                         ? plugin.getWeaponManager().createRpgSword(rarity, nextLvl, en, null, boundSkill)
                         : plugin.getWeaponManager().createRpgArmor(slot1.getType(), rarity, nextLvl, en);
-                inv.setItem(10, upgraded);
-                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.2f);
+                inv.setItem(11, upgraded);
+                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.15f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&a&lSUCCESS! &eEnhanced to &6[+" + nextLvl + "]!"
                         : "&a&lTHÀNH CÔNG! &eTrang bị đã lên cấp &6[+" + nextLvl + "]!")));
@@ -556,12 +574,13 @@ public final class GuiListener implements Listener {
                             + " &acường hóa thành công trang bị lên &6&l[+" + nextLvl + "]!"));
                 }
             } else if (hasCharm) {
+                decrementSlot(inv, 13);
                 player.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.9f, 1.0f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&eEnhance failed, but your Protection Charm saved the item!"
                         : "&eCường hóa thất bại, nhưng Bùa Bảo Hộ đã giữ trang bị an toàn!")));
             } else {
-                inv.setItem(10, null);
+                inv.setItem(11, null);
                 player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_DESTROY, 1.0f, 0.8f);
                 Bukkit.broadcast(ColorUtil.toComponent(plugin.getPrefix() + "&c💥 &e" + player.getName()
                         + " &cđã làm vỡ nát trang bị khi cường hóa lên &6[+" + (curLvl + 1) + "]!"));
@@ -571,8 +590,8 @@ public final class GuiListener implements Listener {
 
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
         player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                ? "&cInvalid combination! Put RPG Gear in Slot 1 and Stone/Book in Slot 2."
-                : "&cKết hợp không hợp lệ! Đặt Trang bị RPG ở Ô 1 và Đá Cường Hóa hoặc Sách ở Ô 2.")));
+                ? "&cInvalid combination! Place RPG Gear in the left slot and Stone/Book/Charm in the center slot."
+                : "&cKết hợp không hợp lệ! Đặt Trang bị RPG ở ô trái và Đá Cường Hóa / Sách / Bùa ở ô giữa.")));
     }
 
     private boolean buyItemExact(Player player, String currency, int finalCost, ItemStack reward, boolean en) {
@@ -651,12 +670,54 @@ public final class GuiListener implements Listener {
         return -1;
     }
 
+    private int findRingUnlockIndexByButtonSlot(int rawSlot) {
+        for (int i = 0; i < RpgGuiManager.RING_UNLOCK_BUTTON_SLOTS.length; i++) {
+            if (RpgGuiManager.RING_UNLOCK_BUTTON_SLOTS[i] == rawSlot) {
+                return i + 1;
+            }
+        }
+        return -1;
+    }
+
+    private void tryUnlockRingSlot(Player player, PlayerProfile profile, int targetIdx) {
+        boolean en = profile.isEnglish();
+        int unlocked = Math.max(1, Math.min(RpgGuiManager.RING_GUI_SLOTS.length, profile.getUnlockedRingSlots()));
+        if (targetIdx < unlocked) {
+            return;
+        }
+        if (targetIdx != unlocked) {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&ePlease unlock Ring Slot #" + (unlocked + 1) + " first!"
+                    : "&eHãy mở khóa Ô Nhẫn #" + (unlocked + 1) + " trước!")));
+            return;
+        }
+        int reqLv = RpgGuiManager.RING_UNLOCK_REQ_LEVEL[targetIdx];
+        int reqPts = RpgGuiManager.RING_UNLOCK_REQ_POINTS[targetIdx];
+        if (profile.getLevel() < reqLv || profile.getSkillPoints() < reqPts) {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&cRequirements not met! Need Lv." + reqLv + " and " + reqPts + " Skill Points."
+                    : "&cChưa đủ điều kiện! Cần Lv." + reqLv + " và " + reqPts + " Điểm Kỹ Năng.")));
+            return;
+        }
+        profile.setSkillPoints(profile.getSkillPoints() - reqPts);
+        profile.setUnlockedRingSlots(unlocked + 1);
+        plugin.getPlayerDataManager().saveProfile(profile);
+        plugin.getScoreboardManager().updateScoreboard(player);
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.3f);
+        player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&aUnlocked Ring Slot #" + (unlocked + 1) + " permanently!"
+                : "&aĐã mở khóa vĩnh viễn Ô Nhẫn #" + (unlocked + 1) + "!")));
+        plugin.getGuiManager().openRingVaultGui(player);
+    }
+
     private void handleRingClick(InventoryClickEvent event, Player player, int raw, boolean clickedTop, boolean collectOrDouble) {
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
         boolean en = profile.isEnglish();
-        int unlocked = Math.min(RpgGuiManager.RING_GUI_SLOTS.length, profile.getUnlockedRingSlots());
+        int unlocked = Math.max(1, Math.min(RpgGuiManager.RING_GUI_SLOTS.length, profile.getUnlockedRingSlots()));
 
-        // Clicking bottom inventory: allow normal pickup/move on cursor, handle Shift-Click quick-equip, block double-click steal
+        // Clicking bottom inventory: allow normal pickup/move, click/shift-click auto-equip, block double-click steal
         if (!clickedTop) {
             if (collectOrDouble) {
                 event.setCancelled(true);
@@ -698,12 +759,18 @@ public final class GuiListener implements Listener {
             return;
         }
 
-        // Top inventory is 100% click-managed (impossible to dupe placeholder blocks or lose items)
+        // Top inventory is 100% click-managed (impossible to dupe panes/concrete or lose rings)
         event.setCancelled(true);
 
-        if (raw == 25) {
+        if (raw == 26) {
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
             player.closeInventory();
+            return;
+        }
+
+        int unlockBtnIdx = findRingUnlockIndexByButtonSlot(raw);
+        if (unlockBtnIdx != -1) {
+            tryUnlockRingSlot(player, profile, unlockBtnIdx);
             return;
         }
 
@@ -712,29 +779,9 @@ public final class GuiListener implements Listener {
             return;
         }
 
-        // Locked slot -> attempt unlock
+        // Clicking locked ring slot directly attempts unlock
         if (ringIdx >= unlocked) {
-            if (ringIdx == unlocked) {
-                if (plugin.getCurrencyManager().takeCurrency(player, CurrencyManager.GOLD, 2)) {
-                    profile.setUnlockedRingSlots(unlocked + 1);
-                    plugin.getPlayerDataManager().saveProfile(profile);
-                    player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.3f);
-                    player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                            ? "&aUnlocked Ring/Relic Slot #" + (unlocked + 1) + " permanently!"
-                            : "&aĐã mở khóa vĩnh viễn Ô Nhẫn/Cổ Khí #" + (unlocked + 1) + "!")));
-                    plugin.getGuiManager().openRingVaultGui(player);
-                } else {
-                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-                    player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                            ? "&cYou need 2 Gold Coins to unlock the next slot!"
-                            : "&cBạn cần 2 Hạt Vàng để mở khóa ô tiếp theo!")));
-                }
-            } else {
-                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-                player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                        ? "&ePlease unlock slot #" + (unlocked + 1) + " first!"
-                        : "&eHãy mở khóa ô #" + (unlocked + 1) + " trước!")));
-            }
+            tryUnlockRingSlot(player, profile, ringIdx);
             return;
         }
 

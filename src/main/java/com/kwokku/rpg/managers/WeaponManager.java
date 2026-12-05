@@ -100,7 +100,7 @@ public final class WeaponManager {
             lore.add(english ? "&7Shop Sell Value: &f" + sellSilver + " Silver" : "&7Giá bán Shop: &f" + sellSilver + " Hạt Bạc");
             lore.add(english ? "&8Use /k nangcap to enhance" : "&8Dùng /k nangcap để cường hóa");
             meta.lore(ColorUtil.toLore(lore));
-            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
 
             Enchantment sharp = CompatUtil.resolveEnchantment("sharpness");
             if (sharp != null && enhanceLevel > 0) {
@@ -167,6 +167,7 @@ public final class WeaponManager {
                     english ? "&8Use /k nangcap to enhance" : "&8Dùng /k nangcap để cường hóa"
             );
             meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
             Enchantment prot = CompatUtil.resolveEnchantment("protection");
             if (prot != null) {
                 meta.addEnchant(prot, Math.min(8, Math.max(1, rarity.getRank() + enhanceLevel / 2)), true);
@@ -281,6 +282,7 @@ public final class WeaponManager {
                     english ? "&7Shop Sell Value: &f" + Math.max(1, rarity.getRank()) + " Silver" : "&7Giá bán Shop: &f" + Math.max(1, rarity.getRank()) + " Hạt Bạc"
             );
             meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
             Enchantment power = CompatUtil.resolveEnchantment("power");
             if (power != null) {
                 meta.addEnchant(power, Math.min(6, Math.max(1, rarity.getRank())), true);

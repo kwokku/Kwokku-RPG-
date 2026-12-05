@@ -63,7 +63,7 @@ public final class PlayerProfile {
         this.luckLevel = 0;
         this.language = "vi";
         this.starterClaimed = false;
-        this.unlockedRingSlots = 3;
+        this.unlockedRingSlots = 1;
         this.ringItems = new HashMap<>();
         this.currentMana = 100.0;
         this.mobKillQuestProgress = 0;
