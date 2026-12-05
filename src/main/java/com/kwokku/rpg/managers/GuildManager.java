@@ -17,6 +17,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.ArmorStand;
@@ -58,6 +59,21 @@ public final class GuildManager {
     private long nextEmergencyEpochSeconds;
     private long emergencyExpireEpochSeconds;
     private BukkitTask emergencySchedulerTask;
+
+    // v2.8.2 Undo snapshot for /k guild spawn
+    private final java.util.Deque<GuildHallSnapshot> spawnUndoStack = new java.util.ArrayDeque<>();
+
+    private static final class GuildHallSnapshot {
+        final String worldName;
+        final Map<String, BlockData> originalBlocks = new java.util.LinkedHashMap<>();
+        final List<UUID> spawnedEntityIds = new ArrayList<>();
+        final Block boardBlock;
+
+        GuildHallSnapshot(String worldName, Block boardBlock) {
+            this.worldName = worldName;
+            this.boardBlock = boardBlock;
+        }
+    }
 
     public GuildManager(KwokkuRPG plugin) {
         this.plugin = plugin;
@@ -497,8 +513,8 @@ public final class GuildManager {
                 : "&6🎁 Đã mở Rương Thưởng Hội " + crateRank.getBadge() + " &6và nhận được: " + rew.getLabel(false))));
     }
 
-    public void spawnReceptionistNpc(Location loc) {
-        if (loc == null || loc.getWorld() == null) return;
+    public Villager spawnReceptionistNpc(Location loc) {
+        if (loc == null || loc.getWorld() == null) return null;
         Villager npc = (Villager) loc.getWorld().spawnEntity(loc, EntityType.VILLAGER);
         npc.setAI(false);
         npc.setInvulnerable(true);
@@ -509,6 +525,7 @@ public final class GuildManager {
         npc.customName(ColorUtil.toComponent("&6&l🏰 Tiếp Tân Hội Mạo Hiểm Giả &7(Chuột Phải)"));
         npc.setCustomNameVisible(true);
         npc.getPersistentDataContainer().set(plugin.getKeys().guildNpc, PersistentDataType.STRING, "RECEPTION");
+        return npc;
     }
 
     public boolean isReceptionistNpc(Entity entity) {
@@ -557,6 +574,17 @@ public final class GuildManager {
         if (w == null) return;
         int bx = base.getBlockX(), by = base.getBlockY(), bz = base.getBlockZ();
 
+        Block boardBlock = w.getBlockAt(bx + 4, by, bz + 1);
+        GuildHallSnapshot snap = new GuildHallSnapshot(w.getName(), boardBlock);
+        for (int dx = 0; dx <= 10; dx++) {
+            for (int dz = 0; dz <= 8; dz++) {
+                for (int dy = -1; dy <= 5; dy++) {
+                    Block b = w.getBlockAt(bx + dx, by + dy, bz + dz);
+                    snap.originalBlocks.put((bx + dx) + ":" + (by + dy) + ":" + (bz + dz), b.getBlockData().clone());
+                }
+            }
+        }
+
         for (int dx = 0; dx <= 10; dx++) {
             for (int dz = 0; dz <= 8; dz++) {
                 boolean border = (dx == 0 || dx == 10 || dz == 0 || dz == 8);
@@ -588,17 +616,54 @@ public final class GuildManager {
         w.getBlockAt(bx + 2, by + 3, bz + 6).setType(Material.LANTERN, false);
         w.getBlockAt(bx + 8, by + 3, bz + 4).setType(Material.LANTERN, false);
 
-        Block boardBlock = w.getBlockAt(bx + 4, by, bz + 1);
         boardBlock.setType(Material.LECTERN, false);
         registerQuestBoardBlock(boardBlock);
 
-        spawnReceptionistNpc(new Location(w, bx + 8.5, by, bz + 4.5, 90f, 0f));
+        Villager npc = spawnReceptionistNpc(new Location(w, bx + 8.5, by, bz + 4.5, 90f, 0f));
+        if (npc != null) snap.spawnedEntityIds.add(npc.getUniqueId());
+
+        spawnUndoStack.push(snap);
+        while (spawnUndoStack.size() > 5) spawnUndoStack.removeLast();
 
         boolean en = plugin.getPlayerDataManager().getProfile(admin).isEnglish();
         admin.playSound(admin.getLocation(), Sound.BLOCK_ANVIL_USE, 0.9f, 1.1f);
         admin.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                ? "&a🏰 Built the Adventurer's Guild Hall with Receptionist NPC & Quest Board!"
-                : "&a🏰 Đã dựng xong Hội Quán Mạo Hiểm Giả kèm NPC Tiếp Tân & Bảng Ủy Thác!")));
+                ? "&a🏰 Built the Adventurer's Guild Hall with Receptionist NPC & Quest Board! (Use &e/k guild undo &ato revert)"
+                : "&a🏰 Đã dựng xong Hội Quán Mạo Hiểm Giả kèm NPC Tiếp Tân & Bảng Ủy Thác! (Dùng &e/k guild undo &anếu muốn hoàn tác)")));
+    }
+
+    public void undoLastGuildHallSpawn(Player admin) {
+        boolean en = plugin.getPlayerDataManager().getProfile(admin).isEnglish();
+        if (spawnUndoStack.isEmpty()) {
+            admin.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&cNothing to undo! No recent /k guild spawn recorded in this session."
+                    : "&cKhông có Hội Quán nào vừa dựng trong phiên này để hoàn tác!")));
+            return;
+        }
+        GuildHallSnapshot snap = spawnUndoStack.pop();
+        World w = Bukkit.getWorld(snap.worldName);
+        if (w == null) {
+            admin.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cTarget world is not loaded." : "&cThế giới chứa Hội Quán chưa được tải.")));
+            return;
+        }
+        if (snap.boardBlock != null) {
+            unregisterQuestBoardBlock(snap.boardBlock);
+        }
+        for (UUID eid : snap.spawnedEntityIds) {
+            Entity e = Bukkit.getEntity(eid);
+            if (e != null && e.isValid()) e.remove();
+        }
+        for (Map.Entry<String, BlockData> entry : snap.originalBlocks.entrySet()) {
+            String[] parts = entry.getKey().split(":");
+            int x = Integer.parseInt(parts[0]);
+            int y = Integer.parseInt(parts[1]);
+            int z = Integer.parseInt(parts[2]);
+            w.getBlockAt(x, y, z).setBlockData(entry.getValue(), false);
+        }
+        admin.playSound(admin.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.9f, 0.9f);
+        admin.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&a↩ Reverted the last Guild Hall spawn, removed NPC & restored original terrain!"
+                : "&a↩ Đã hoàn tác Hội Quán vừa dựng, xóa NPC Tiếp Tân, Bảng Ủy Thác và trả lại địa hình cũ!")));
     }
 
     public boolean hasActiveEmergency() {

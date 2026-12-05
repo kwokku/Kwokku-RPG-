@@ -90,7 +90,7 @@ public final class KwokkuRPG extends JavaPlugin {
         this.elementalBowListener.startScheduler();
         this.guildListener.startExplorationTask();
 
-        getLogger().info("KwokkuRPG v2.8.1 (Adventurer's Guild: "
+        getLogger().info("KwokkuRPG v2.8.2 (Adventurer's Guild: "
                 + guildManager.getQuestCatalog().totalSize() + " quests, "
                 + guildManager.getRewardCatalog().size() + " rewards) da khoi dong thanh cong!");
     }

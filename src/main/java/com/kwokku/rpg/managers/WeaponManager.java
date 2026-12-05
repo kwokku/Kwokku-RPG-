@@ -68,18 +68,40 @@ public final class WeaponManager {
                     : (rarity.getColor() + (english ? "⚔ RPG Blade" : "⚔ Thần Kiếm RPG"));
             meta.displayName(ColorUtil.toComponent(baseName + " &e[+" + enhanceLevel + "]"));
             List<String> lore = new ArrayList<>();
-            lore.add("&8&m-------------------------");
-            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english));
-            lore.add(String.format(english ? "&c⚔ Attack Damage: &f%.1f" : "&c⚔ Sát thương gốc: &f%.1f", baseDmg));
-            lore.add(String.format(english ? "&6✦ Skill Power: &f%.1f" : "&6✦ Lực Kiếm Khí: &f%.1f", skillDmg));
+            lore.add("&8&m-----------------------------");
+            lore.add(english ? "&e&lWEAPON STATS" : "&e&lCHỈ SỐ VŨ KHÍ");
+            lore.add((english ? "&7• Rarity: " : "&7• Phẩm chất: ") + rarity.getDisplayName(english));
+            lore.add(String.format(english ? "&7• Physical Damage: &c%.1f" : "&7• Sát thương vật lý: &c%.1f", baseDmg));
+            lore.add(" ");
+            lore.add(english ? "&b&lSKILL 1 [Right-Click]: &dSword Beam" : "&b&lCHIÊU 1 [Chuột Phải]: &dKiếm Khí Hắc Ám");
+            lore.add(String.format(english ? "&7• Skill Damage: &d%.1f" : "&7• Sát thương phép: &d%.1f", skillDmg));
+            lore.add(english ? "&7• Mana: &b15 &8| &7Range: &e12m &8| &7CD: &e3.0s" : "&7• Mana: &b15 &8| &7Tầm: &e12m &8| &7Hồi chiêu: &e3.0s");
+            lore.add(" ");
             if (boundSkill != null) {
-                lore.add((english ? "&dBound Skill: " : "&dKỹ năng đã ép: ") + boundSkill.getName(english));
+                lore.add((english ? "&c&lSKILL 2 [Shift + Right-Click]: " : "&c&lCHIÊU 2 [Shift + Chuột Phải]: ") + boundSkill.getName(english));
+                lore.add(String.format(english ? "&7• Skill Damage: &d%.1f" : "&7• Sát thương chiêu: &d%.1f", skillDmg * 1.35));
+                lore.add(String.format(english ? "&7• Mana: &b%.0f &8| &7CD: &e%.1fs" : "&7• Mana: &b%.0f &8| &7Hồi chiêu: &e%.1fs", boundSkill.getManaCost(), boundSkill.getCooldownSeconds()));
                 lore.add("&7• " + boundSkill.getDescription(english));
             } else {
-                lore.add(english ? "&7Right-Click: &eDefault Sword Beam" : "&7Chuột Phải: &eKiếm Khí Cơ Bản");
+                lore.add(english ? "&c&lSKILL 2 [Shift + Right-Click]: &8Empty Slot" : "&c&lCHIÊU 2 [Shift + Chuột Phải]: &8Chưa ép Sách Kỹ Năng");
+                lore.add(english ? "&7• Infuse a Sword Skill Book at &b/k nangcap" : "&7• Ép Sách Kỹ Năng Kiếm tại &b/k nangcap");
             }
-            lore.add(english ? "&7Enhance / Infuse at &b/k nangcap" : "&7Cường hóa / Ép sách tại &b/k nangcap");
-            lore.add("&8&m-------------------------");
+            lore.add(" ");
+            lore.add(english ? "&d&lSPECIAL ATTRIBUTES" : "&d&lTHUỘC TÍNH ĐẶC BIỆT");
+            int bonusDmgPct = Math.max(0, (rarity.getRank() - 1) * 6 + enhanceLevel * 3);
+            int bonusHp = Math.max(0, (rarity.getRank() - 1) * 2 + enhanceLevel);
+            if (bonusHp > 0) {
+                lore.add(english ? "&7• Bonus Health: &c+" + bonusHp + " HP" : "&7• Máu tối đa: &c+" + bonusHp + " HP");
+            }
+            if (bonusDmgPct > 0) {
+                lore.add(english ? "&7• Physical Damage: &e+" + bonusDmgPct + "%" : "&7• Sát thương vật lý: &e+" + bonusDmgPct + "%");
+            }
+            lore.add((english ? "&7• Enhance Tier: &e+" : "&7• Cấp cường hóa: &e+") + enhanceLevel);
+            lore.add("&8&m-----------------------------");
+            int sellSilver = Math.max(1, rarity.getRank());
+            lore.add(english ? "&7Durability: &a100% &7(/k suado to repair)" : "&7Độ bền hiện tại: &a100% &7(/k suado để sửa)");
+            lore.add(english ? "&7Shop Sell Value: &f" + sellSilver + " Silver" : "&7Giá bán Shop: &f" + sellSilver + " Hạt Bạc");
+            lore.add(english ? "&8Use /k nangcap to enhance" : "&8Dùng /k nangcap để cường hóa");
             meta.lore(ColorUtil.toLore(lore));
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
 
@@ -128,11 +150,18 @@ public final class WeaponManager {
                 default -> "RPG Boots";
             };
             meta.displayName(ColorUtil.toComponent(rarity.getColor() + "🛡 " + (english ? pieceEn : pieceVi) + " &e[+" + enhanceLevel + "]"));
+            int sellSilver = Math.max(1, rarity.getRank());
+            int defBonus = Math.max(1, rarity.getRank() + enhanceLevel);
             List<String> lore = List.of(
-                    "&8&m-------------------------",
-                    (english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english),
-                    english ? "&7Enhance at &b/k nangcap" : "&7Cường hóa tại &b/k nangcap",
-                    "&8&m-------------------------"
+                    "&8&m-----------------------------",
+                    english ? "&e&lARMOR STATS" : "&e&lCHỈ SỐ GIÁP",
+                    (english ? "&7• Rarity: " : "&7• Phẩm chất: ") + rarity.getDisplayName(english),
+                    (english ? "&7• RPG Defense Rating: &b+" : "&7• Điểm phòng thủ RPG: &b+") + defBonus,
+                    (english ? "&7• Enhance Tier: &e+" : "&7• Cấp cường hóa: &e+") + enhanceLevel,
+                    "&8&m-----------------------------",
+                    english ? "&7Durability: &a100% &7(/k suado to repair)" : "&7Độ bền hiện tại: &a100% &7(/k suado để sửa)",
+                    english ? "&7Shop Sell Value: &f" + sellSilver + " Silver" : "&7Giá bán Shop: &f" + sellSilver + " Hạt Bạc",
+                    english ? "&8Use /k nangcap to enhance" : "&8Dùng /k nangcap để cường hóa"
             );
             meta.lore(ColorUtil.toLore(lore));
             Enchantment prot = CompatUtil.resolveEnchantment("protection");
@@ -154,18 +183,22 @@ public final class WeaponManager {
         if (meta != null) {
             meta.displayName(ColorUtil.toComponent(rarity.getColor() + (english ? "🪄 Ancient Magic Staff" : "🪄 Pháp Trượng Cổ Đại")));
             List<String> lore = new ArrayList<>();
-            lore.add("&8&m-------------------------");
-            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english));
+            lore.add("&8&m-----------------------------");
+            lore.add(english ? "&e&lSTAFF STATS" : "&e&lCHỈ SỐ PHÁP TRƯỢNG");
+            lore.add((english ? "&7• Rarity: " : "&7• Phẩm chất: ") + rarity.getDisplayName(english));
+            lore.add(String.format(english ? "&7• Spell Multiplier: &d%.2fx" : "&7• Khuếch đại sát thương phép: &d%.2fx", 1.25 * rarity.getStatMultiplier()));
+            lore.add(" ");
             if (boundSpell != null) {
-                lore.add((english ? "&dBound Spell: " : "&dPhép đã ép: ") + boundSpell.getName(english));
+                lore.add((english ? "&b&lSKILL 1 [Right-Click]: " : "&b&lCHIÊU 1 [Chuột Phải]: ") + boundSpell.getName(english));
                 lore.add("&7• " + boundSpell.getDescription(english));
-                lore.add(String.format("&7• Mana: &b%.0f &8| &7CD: &e%.1fs", boundSpell.getManaCost(), boundSpell.getCooldownSeconds()));
-                lore.add(english ? "&a▸ Right-click to cast!" : "&a▸ Bấm Chuột Phải để thi triển!");
+                lore.add(String.format(english ? "&7• Mana: &b%.0f &8| &7CD: &e%.1fs" : "&7• Mana: &b%.0f &8| &7Hồi chiêu: &e%.1fs", boundSpell.getManaCost(), boundSpell.getCooldownSeconds()));
             } else {
-                lore.add(english ? "&7Bound Spell: &8None" : "&7Phép đã ép: &8Chưa có");
-                lore.add(english ? "&e▸ Infuse a Spellbook at /k nangcap" : "&e▸ Ép Sách Phép tại /k nangcap");
+                lore.add(english ? "&b&lSKILL 1 [Right-Click]: &8Empty Spell Slot" : "&b&lCHIÊU 1 [Chuột Phải]: &8Chưa ép Sách Phép");
+                lore.add(english ? "&7• Infuse a Spellbook at &b/k nangcap" : "&7• Ép Sách Phép tại &b/k nangcap");
             }
-            lore.add("&8&m-------------------------");
+            lore.add("&8&m-----------------------------");
+            lore.add(english ? "&7Shop Sell Value: &f" + Math.max(1, rarity.getRank()) + " Silver" : "&7Giá bán Shop: &f" + Math.max(1, rarity.getRank()) + " Hạt Bạc");
+            lore.add(english ? "&8Use /k nangcap to infuse spells" : "&8Dùng /k nangcap để ép Sách Phép");
             meta.lore(ColorUtil.toLore(lore));
             Enchantment unb = CompatUtil.resolveEnchantment("unbreaking");
             if (unb != null) {
@@ -234,10 +267,15 @@ public final class WeaponManager {
         if (meta != null) {
             meta.displayName(ColorUtil.toComponent(type.getName(english)));
             List<String> lore = List.of(
-                    "&8&m-------------------------",
-                    (english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english),
+                    "&8&m-----------------------------",
+                    english ? "&e&lELEMENTAL BOW STATS" : "&e&lCHỈ SỐ CUNG NGUYÊN TỐ",
+                    (english ? "&7• Rarity: " : "&7• Phẩm chất: ") + rarity.getDisplayName(english),
+                    " ",
+                    (english ? "&b&lSKILL 1 [Shoot]: " : "&b&lCHIÊU 1 [Bắn Cung]: ") + type.getName(english),
                     "&7• " + type.getDescription(english),
-                    "&8&m-------------------------"
+                    "&8&m-----------------------------",
+                    english ? "&7Durability: &a100% &7(/k suado to repair)" : "&7Độ bền hiện tại: &a100% &7(/k suado để sửa)",
+                    english ? "&7Shop Sell Value: &f" + Math.max(1, rarity.getRank()) + " Silver" : "&7Giá bán Shop: &f" + Math.max(1, rarity.getRank()) + " Hạt Bạc"
             );
             meta.lore(ColorUtil.toLore(lore));
             Enchantment power = CompatUtil.resolveEnchantment("power");
@@ -398,18 +436,26 @@ public final class WeaponManager {
         if (meta != null) {
             meta.displayName(ColorUtil.toComponent(staffType.getDisplayName(english)));
             List<String> lore = new ArrayList<>();
-            lore.add("&8&m-------------------------");
-            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + staffType.getRarity().getDisplayName(english));
-            lore.add((english ? "&7Element: " : "&7Nguyên tố: ") + staffType.getElementLabel(english));
-            lore.add(String.format(english ? "&d✦ Magic Power Bonus: &f+%.0f%%" : "&d✦ Tăng Sát Thương Phép: &f+%.0f%%", staffType.getMagicDamageBonusPct()));
-            lore.add(String.format(english ? "&b✦ Mana Regen Bonus: &f+%.1f/s" : "&b✦ Hồi Mana Khi Cầm: &f+%.1f/s", staffType.getManaRegenBonus()));
+            lore.add("&8&m-----------------------------");
+            lore.add(english ? "&e&lELEMENTAL STAFF STATS" : "&e&lCHỈ SỐ PHÁP TRƯỢNG NGUYÊN TỐ");
+            lore.add((english ? "&7• Rarity: " : "&7• Phẩm chất: ") + staffType.getRarity().getDisplayName(english));
+            lore.add((english ? "&7• Element: " : "&7• Nguyên tố: ") + staffType.getElementLabel(english));
+            lore.add(" ");
             if (boundSpell != null) {
-                lore.add((english ? "&6Bound Spell: " : "&6Phép đã ép: ") + boundSpell.getName(english));
+                lore.add((english ? "&b&lSKILL 1 [Right-Click]: " : "&b&lCHIÊU 1 [Chuột Phải]: ") + boundSpell.getName(english));
                 lore.add("&7• " + boundSpell.getDescription(english));
+                lore.add(String.format(english ? "&7• Mana: &b%.0f &8| &7CD: &e%.1fs" : "&7• Mana: &b%.0f &8| &7Hồi chiêu: &e%.1fs", boundSpell.getManaCost(), boundSpell.getCooldownSeconds()));
             } else {
-                lore.add(english ? "&a▸ Inscribe a Spellbook at &e/k nangcap" : "&a▸ Ép Sách Phép tại &e/k nangcap");
+                lore.add(english ? "&b&lSKILL 1 [Right-Click]: &8Empty Spell Slot" : "&b&lCHIÊU 1 [Chuột Phải]: &8Chưa ép Sách Phép");
+                lore.add(english ? "&7• Infuse a Spellbook at &b/k nangcap" : "&7• Ép Sách Phép tại &b/k nangcap");
             }
-            lore.add("&8&m-------------------------");
+            lore.add(" ");
+            lore.add(english ? "&d&lSPECIAL ATTRIBUTES" : "&d&lTHUỘC TÍNH ĐẶC BIỆT");
+            lore.add(String.format(english ? "&7• Magic Power: &d+%.0f%%" : "&7• Sát thương phép: &d+%.0f%%", staffType.getMagicDamageBonusPct()));
+            lore.add(String.format(english ? "&7• Mana Regen: &b+%.1f/s" : "&7• Hồi Mana: &b+%.1f/s", staffType.getManaRegenBonus()));
+            lore.add("&8&m-----------------------------");
+            lore.add(english ? "&7Shop Sell Value: &f" + Math.max(1, staffType.getRarity().getRank()) + " Silver" : "&7Giá bán Shop: &f" + Math.max(1, staffType.getRarity().getRank()) + " Hạt Bạc");
+            lore.add(english ? "&8Use /k nangcap to infuse spells" : "&8Dùng /k nangcap để ép Sách Phép");
             meta.lore(ColorUtil.toLore(lore));
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
             PersistentDataContainer pdc = meta.getPersistentDataContainer();

@@ -75,6 +75,11 @@ public final class MainCommand implements CommandExecutor, TabCompleter {
             plugin.getGuildManager().spawnGuildHallStructure(player);
             return;
         }
+        if ("undo".equals(sub)) {
+            if (!checkAdmin(player, en)) return;
+            plugin.getGuildManager().undoLastGuildHallSpawn(player);
+            return;
+        }
         if ("setreception".equals(sub)) {
             if (!checkAdmin(player, en)) return;
             plugin.getGuildManager().spawnReceptionistNpc(player.getLocation());
@@ -203,7 +208,7 @@ public final class MainCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(Player player, boolean en) {
         player.sendMessage(ColorUtil.toComponent("&8&m=========================================="));
-        player.sendMessage(ColorUtil.toComponent(en ? "&6&l⚔ KwokkuRPG v2.8.1 — Commands" : "&6&l⚔ KwokkuRPG v2.8.1 — Danh Sách Lệnh"));
+        player.sendMessage(ColorUtil.toComponent(en ? "&6&l⚔ KwokkuRPG v2.8.2 — Commands" : "&6&l⚔ KwokkuRPG v2.8.2 — Danh Sách Lệnh"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k lang [vi|en] &7- Switch language" : "&e/k lang [vi|en] &7- Chuyển đổi Tiếng Việt / Tiếng Anh"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k tanthu &7- Claim Starter Kit" : "&e/k tanthu &7- Nhận gói Kiếm & Giáp Tân Thủ"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k guild [register|board|active|card|tpbounty] &7- Adventurer's Guild (100+ Quests)" : "&e/k guild [register|board|active|card|tpbounty] &7- Hội Mạo Hiểm Giả (100+ Nhiệm Vụ)"));
@@ -219,8 +224,8 @@ public final class MainCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k leave &7- Retreat from Gate Dungeon" : "&e/k leave &7- Rút lui an toàn khỏi Phó Bản Cánh Cổng"));
         if (player.hasPermission("kwokkurpg.admin")) {
             player.sendMessage(ColorUtil.toComponent(en
-                    ? "&c/k guild <spawn|setreception|setboard|emergency> &7- Manage Guild Hall & World Bounty"
-                    : "&c/k guild <spawn|setreception|setboard|emergency> &7- Dựng Hội Quán, đặt Tiếp Tân/Bảng & Truy Nã"));
+                    ? "&c/k guild <spawn|undo|setreception|setboard|emergency> &7- Manage Guild Hall & World Bounty"
+                    : "&c/k guild <spawn|undo|setreception|setboard|emergency> &7- Dựng Hội Quán, đặt Tiếp Tân/Bảng & Truy Nã"));
             player.sendMessage(ColorUtil.toComponent(en ? "&c/k spawngate [1-5] &7- Admin summon Gate" : "&c/k spawngate [1-5] &7- Admin triệu hồi Cánh Cổng ngay lập tức"));
         }
         player.sendMessage(ColorUtil.toComponent("&8&m=========================================="));
@@ -243,7 +248,7 @@ public final class MainCommand implements CommandExecutor, TabCompleter {
                 for (String subKey : ShopCategory.getTabSuggestions(en)) if (subKey.startsWith(typed)) result.add(subKey);
             } else if ("guild".equals(first) || "quest".equals(first)) {
                 List<String> gSubs = new ArrayList<>(List.of("register", "board", "active", "card", "tpbounty"));
-                if (sender.hasPermission("kwokkurpg.admin")) gSubs.addAll(List.of("spawn", "setreception", "setboard", "emergency"));
+                if (sender.hasPermission("kwokkurpg.admin")) gSubs.addAll(List.of("spawn", "undo", "setreception", "setboard", "emergency"));
                 for (String s : gSubs) if (s.startsWith(typed)) result.add(s);
             } else if ("lang".equals(first)) {
                 for (String l : List.of("vi", "en")) if (l.startsWith(typed)) result.add(l);
