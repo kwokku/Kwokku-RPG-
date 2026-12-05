@@ -37,8 +37,10 @@ leveling:
   max-level: 100
   base-exp-required: 100.0
   exp-increase-per-level: 35.0
-  wild-mob-exp-min: 0.1
-  wild-mob-exp-max: 0.3
+  wild-mob-max-level: 50
+  wild-mob-exp-base: 2.0
+  wild-mob-exp-per-level: 0.75
+  wild-mob-exp-max-cap: 36.0
   portal-elite-exp-base: 18.0
   portal-elite-exp-per-level: 2.5
   portal-boss-exp-base: 30.0
