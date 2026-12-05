@@ -160,6 +160,52 @@ public final class GuildQuestCatalog {
         add("q_gate_05", GuildRank.B, GuildQuestType.EMERGENCY_BOUNTY, "WORLD_BOUNTY", 1, "Thảo Phạt Truy Nã Thế Giới", "World Emergency Bounty", "Hạ gục 1 Thủ Lĩnh Truy Nã Khẩn Cấp ngoài Overworld.", "Slay 1 Overworld Emergency Bounty Leader.", 110, 220, "rew_g_24", Material.BELL);
         add("q_gate_06", GuildRank.S, GuildQuestType.GATE_COMBAT, "TIER5_BOSS", 1, "Huyền Thoại Vực Thẳm", "Abyssal Legend", "Hạ gục Chúa Tể Vực Thẳm ở Tầng 5 Phó Bản.", "Defeat the Abyssal Sovereign on Floor 5.", 200, 420, "rew_g_26", Material.NETHER_STAR);
 
+                // ============================================================
+        // 10. NEWBIE EXPANSION FOR FRESH SERVERS — NHIEM VU TAN THU F & E (40 quests)
+        // ============================================================
+        add("q_nb_01", GuildRank.F, GuildQuestType.CHOP_WOOD, "OAK_LOG", 20, "Đốn Gỗ Sồi Làng Tân Thủ", "Village Oak Logging", "Chặt 20 khúc Gỗ Sồi (Oak Log).", "Chop 20 Oak Logs.", 16, 25, "rew_c_01", Material.OAK_LOG);
+        add("q_nb_02", GuildRank.F, GuildQuestType.CHOP_WOOD, "BIRCH_LOG", 20, "Đốn Gỗ Bạch Dương", "Birch Timber", "Chặt 20 khúc Gỗ Bạch Dương (Birch Log).", "Chop 20 Birch Logs.", 16, 25, "rew_c_01", Material.BIRCH_LOG);
+        add("q_nb_03", GuildRank.F, GuildQuestType.CHOP_WOOD, "SPRUCE_LOG", 20, "Đốn Gỗ Vân Sam", "Spruce Timber", "Chặt 20 khúc Gỗ Vân Sam (Spruce Log).", "Chop 20 Spruce Logs.", 18, 28, "rew_c_02", Material.SPRUCE_LOG);
+        add("q_nb_04", GuildRank.F, GuildQuestType.MINE_BLOCK, "DIRT_SAND", 48, "San Lấp Nền Móng", "Foundation Digging", "Đào 48 khối Đất, Cát hoặc Sỏi.", "Dig 48 Dirt, Sand, or Gravel blocks.", 15, 22, "rew_m_08", Material.IRON_SHOVEL);
+        add("q_nb_05", GuildRank.F, GuildQuestType.MINE_BLOCK, "COAL_ORE", 12, "Nhóm Lửa Trại Đêm", "Campfire Coal", "Khai thác 12 quặng Than đá.", "Mine 12 Coal Ore.", 16, 25, "rew_c_01", Material.TORCH);
+        add("q_nb_06", GuildRank.F, GuildQuestType.MINE_BLOCK, "COPPER_ORE", 12, "Đào Đồng Khởi Nghiệp", "Starter Copper", "Khai thác 12 quặng Đồng.", "Mine 12 Copper Ore.", 16, 25, "rew_c_02", Material.COPPER_INGOT);
+        add("q_nb_07", GuildRank.F, GuildQuestType.MINE_BLOCK, "STONE", 32, "Khai Đá Xây Tường", "Wall Cobblestone", "Đào 32 khối Đá hoặc Đá Cuội.", "Mine 32 Stone or Cobblestone.", 15, 24, "rew_t_01", Material.COBBLESTONE);
+        add("q_nb_08", GuildRank.F, GuildQuestType.KILL_MOB, "ZOMBIE", 6, "Vệ Binh Cổng Làng", "Village Gate Guard", "Hạ gục 6 Zombie quanh khu dân cư.", "Slay 6 Zombies near settlements.", 16, 25, "rew_c_01", Material.WOODEN_SWORD);
+        add("q_nb_09", GuildRank.F, GuildQuestType.KILL_MOB, "SKELETON", 6, "Dẹp Xương Đêm Khuya", "Midnight Bones", "Hạ gục 6 Skeleton ngoài đồng.", "Slay 6 Skeletons in the open.", 16, 25, "rew_c_02", Material.ARROW);
+        add("q_nb_10", GuildRank.F, GuildQuestType.KILL_MOB, "SPIDER", 6, "Diệt Nhện Rừng Thưa", "Forest Edge Spiders", "Hạ gục 6 Nhện ngoài bìa rừng.", "Slay 6 Spiders at the forest edge.", 16, 25, "rew_m_01", Material.STRING);
+        add("q_nb_11", GuildRank.F, GuildQuestType.KILL_MOB, "ANY_WILD", 8, "Khởi Động Kiếm Thuật", "First Hunt Warmup", "Tiêu diệt 8 quái vật bất kỳ.", "Slay 8 wild monsters of any kind.", 18, 28, "rew_c_02", Material.STONE_SWORD);
+        add("q_nb_12", GuildRank.F, GuildQuestType.DELIVER_ITEM, "COBBLESTONE", 64, "Cung Cấp Đá Cuội", "Cobblestone Delivery", "Giao nộp 64 Đá Cuội cho đội sửa đường.", "Deliver 64 Cobblestone to road builders.", 16, 25, "rew_c_01", Material.COBBLESTONE);
+        add("q_nb_13", GuildRank.F, GuildQuestType.DELIVER_ITEM, "OAK_PLANKS", 48, "Ván Gỗ Đóng Thùng", "Crate Planks Order", "Giao nộp 48 Ván Gỗ Sồi cho kho Hội.", "Deliver 48 Oak Planks to Guild storage.", 16, 25, "rew_c_02", Material.OAK_PLANKS);
+        add("q_nb_14", GuildRank.F, GuildQuestType.DELIVER_ITEM, "WHITE_WOOL", 12, "Len Trắng May Chăn", "White Wool Bedding", "Giao nộp 12 Len Trắng cho khu nghỉ ngơi.", "Deliver 12 White Wool to the Guild inn.", 18, 28, "rew_m_08", Material.WHITE_WOOL);
+        add("q_nb_15", GuildRank.F, GuildQuestType.DELIVER_ITEM, "APPLE", 8, "Trái Cây Tươi Mát", "Fresh Apples Order", "Giao nộp 8 Quả Táo đỏ cho bếp ăn.", "Deliver 8 Apples to the Guild kitchen.", 18, 28, "rew_t_03", Material.APPLE);
+        add("q_nb_16", GuildRank.F, GuildQuestType.DELIVER_ITEM, "SUGAR_CANE", 24, "Mía Ngọt Tiếp Sức", "Sweet Cane Supply", "Giao nộp 24 cây Mía cho thợ làm giấy.", "Deliver 24 Sugar Cane for scroll paper.", 18, 28, "rew_c_03", Material.SUGAR_CANE);
+        add("q_nb_17", GuildRank.F, GuildQuestType.DELIVER_ITEM, "COAL", 16, "Than Sưởi Ấm Lò", "Hearth Coal Delivery", "Giao nộp 16 Than đá cho lò sưởi Hội.", "Deliver 16 Coal to the Guild hearth.", 18, 28, "rew_c_03", Material.COAL);
+        add("q_nb_18", GuildRank.F, GuildQuestType.HARVEST_CROP, "BEETROOT", 16, "Thu Hoạch Củ Dền", "Beetroot Harvest", "Thu hoạch 16 bụi Củ Dền đỏ.", "Harvest 16 Beetroot crops.", 18, 28, "rew_c_02", Material.BEETROOT);
+        add("q_nb_19", GuildRank.F, GuildQuestType.HARVEST_CROP, "WHEAT", 12, "Gặt Lúa Mì Tân Binh", "Novice Wheat Reaping", "Thu hoạch 12 bụi Lúa Mì chín.", "Harvest 12 ripe Wheat crops.", 15, 24, "rew_c_01", Material.WHEAT);
+        add("q_nb_20", GuildRank.F, GuildQuestType.SMELT_OR_CRAFT, "CRAFT", 6, "Chế Tạo Dụng Cụ Cơ Bản", "Basic Toolmaking", "Chế tạo 6 lần trên bàn chế tạo.", "Craft 6 items at a Crafting Table.", 16, 25, "rew_c_01", Material.CRAFTING_TABLE);
+        add("q_nb_21", GuildRank.F, GuildQuestType.SMELT_OR_CRAFT, "SMELT", 10, "Nung Chín Thực Phẩm", "Campfire Cooking", "Lấy 10 vật phẩm đã nung chín từ Lò Nung.", "Take 10 smelted items from a Furnace.", 18, 28, "rew_m_01", Material.FURNACE);
+        add("q_nb_22", GuildRank.F, GuildQuestType.FISH_CATCH, "ANY_FISH", 3, "Thử Cần Câu Mới", "First Catch", "Câu thành công 3 con cá.", "Catch 3 fish with a Fishing Rod.", 18, 28, "rew_m_02", Material.COD);
+        add("q_nb_23", GuildRank.F, GuildQuestType.EXPLORE_DISTANCE, "WALK", 300, "Dạo Quanh Vùng Đất Mới", "Neighborhood Stroll", "Đi bộ khám phá 300 block quanh thế giới.", "Walk 300 blocks exploring the surroundings.", 15, 24, "rew_c_01", Material.LEATHER_BOOTS);
+        add("q_nb_24", GuildRank.F, GuildQuestType.VISIT_BIOME, "PLAINS", 1, "Khảo Sát Thảo Nguyên", "Plains Survey", "Đặt chân tới vùng Đồng Bằng (Plains / Meadow).", "Visit a Plains or Meadow biome.", 16, 25, "rew_c_02", Material.GRASS_BLOCK);
+        add("q_nb_25", GuildRank.F, GuildQuestType.VISIT_BIOME, "RIVER", 1, "Khảo Sát Dòng Sông", "Riverbank Scout", "Đặt chân tới bờ Sông (River).", "Visit a River biome.", 16, 25, "rew_m_08", Material.WATER_BUCKET);
+
+        // Rank E newbie expansion (15 quests)
+        add("q_nb_26", GuildRank.E, GuildQuestType.KILL_MOB, "ANY_WILD", 25, "Tuần Tra Mở Rộng", "Extended Wild Patrol", "Hạ gục 25 quái vật ngoài tự nhiên.", "Slay 25 wild monsters.", 30, 50, "rew_c_05", Material.IRON_SWORD);
+        add("q_nb_27", GuildRank.E, GuildQuestType.KILL_MOB, "ZOMBIE", 18, "Truy Quét Bầy Xác Sống", "Zombie Horde Sweep", "Tiêu diệt 18 Zombie ngoài thế giới.", "Slay 18 Zombies.", 28, 48, "rew_m_09", Material.IRON_HELMET);
+        add("q_nb_28", GuildRank.E, GuildQuestType.KILL_MOB, "SKELETON", 18, "Bẻ Gãy Cung Xương", "Shatter Bone Bows", "Tiêu diệt 18 Skeleton ngoài thế giới.", "Slay 18 Skeletons.", 28, 48, "rew_t_01", Material.BOW);
+        add("q_nb_29", GuildRank.E, GuildQuestType.MINE_BLOCK, "IRON_ORE", 16, "Đào Sắt Rèn Giáp", "Armor Iron Mining", "Khai thác 16 quặng Sắt.", "Mine 16 Iron Ore.", 28, 48, "rew_c_05", Material.IRON_PICKAXE);
+        add("q_nb_30", GuildRank.E, GuildQuestType.MINE_BLOCK, "COAL_ORE", 36, "Kho Than Dự Trữ", "Coal Stockpile", "Khai thác 36 quặng Than đá.", "Mine 36 Coal Ore.", 28, 46, "rew_t_06", Material.COAL_BLOCK);
+        add("q_nb_31", GuildRank.E, GuildQuestType.DELIVER_ITEM, "COOKED_BEEF", 16, "Bít Tết Cho Đội Tuần Tra", "Patrol Rations", "Giao nộp 16 Thịt Bò Nướng cho Hội.", "Deliver 16 Cooked Beef to the Guild.", 30, 50, "rew_c_06", Material.COOKED_BEEF);
+        add("q_nb_32", GuildRank.E, GuildQuestType.DELIVER_ITEM, "BREAD", 24, "Bánh Mì Hành Quân", "Marching Bread", "Giao nộp 24 ổ Bánh Mì cho đội trinh sát.", "Deliver 24 Bread to Guild scouts.", 26, 44, "rew_m_03", Material.BREAD);
+        add("q_nb_33", GuildRank.E, GuildQuestType.DELIVER_ITEM, "COPPER_INGOT", 32, "Thỏi Đồng Chế Tác", "Copper Ingot Shipment", "Giao nộp 32 Thỏi Đồng cho xưởng cơ khí.", "Deliver 32 Copper Ingots to the workshop.", 28, 48, "rew_m_04", Material.COPPER_INGOT);
+        add("q_nb_34", GuildRank.E, GuildQuestType.DELIVER_ITEM, "ROTTEN_FLESH", 40, "Thanh Lý Thịt Thối Lớn", "Bulk Rotten Flesh", "Giao nộp 40 Thịt Thối (thường hoặc đột biến).", "Deliver 40 Rotten Flesh.", 30, 50, "rew_c_06", Material.ROTTEN_FLESH);
+        add("q_nb_35", GuildRank.E, GuildQuestType.HARVEST_CROP, "WHEAT", 40, "Đại Thu Hoạch Lúa Mì", "Grand Wheat Harvest", "Thu hoạch 40 bụi Lúa Mì.", "Harvest 40 Wheat crops.", 28, 46, "rew_t_03", Material.HAY_BLOCK);
+        add("q_nb_36", GuildRank.E, GuildQuestType.HARVEST_CROP, "CARROT", 36, "Vườn Cà Rốt Bội Thu", "Bountiful Carrots", "Thu hoạch 36 bụi Cà Rốt.", "Harvest 36 Carrot crops.", 28, 46, "rew_c_05", Material.GOLDEN_CARROT);
+        add("q_nb_37", GuildRank.E, GuildQuestType.CHOP_WOOD, "ANY_LOG", 48, "Cung Ứng Gỗ Xây Dựng", "Construction Lumber", "Chặt 48 khúc Gỗ bất kỳ.", "Chop 48 Logs of any type.", 28, 46, "rew_g_06", Material.IRON_AXE);
+        add("q_nb_38", GuildRank.E, GuildQuestType.FISH_CATCH, "ANY_FISH", 10, "Chuyến Ra Khơi Nhỏ", "Coastal Fishing Trip", "Câu thành công 10 lần.", "Catch 10 fish or treasures.", 30, 52, "rew_r_01", Material.SALMON);
+        add("q_nb_39", GuildRank.E, GuildQuestType.SMELT_OR_CRAFT, "CRAFT", 24, "Xưởng Chế Tạo Nhộn Nhịp", "Busy Workbench", "Chế tạo 24 lần trên bàn chế tạo.", "Craft 24 items.", 28, 46, "rew_c_15", Material.CRAFTING_TABLE);
+        add("q_nb_40", GuildRank.E, GuildQuestType.VISIT_BIOME, "MOUNTAIN", 1, "Chinh Phục Đỉnh Đồi", "Highland Climb", "Đặt chân tới vùng Núi hoặc Đồi cao (Hills / Peaks).", "Visit a Mountain, Windswept Hills, or Peaks biome.", 32, 55, "rew_g_02", Material.STONE);
+
         // 9. RANK PROMOTION EXAMS (6)
         addPromo("promo_f_to_e", GuildRank.F, GuildQuestType.KILL_MOB, "ANY_WILD", 20, "Bài Thi Thăng Hạng [F → E]", "Promotion Exam [F → E]", "Hạ gục 20 quái vật ngoài tự nhiên để chứng minh thực lực Tân Binh.", "Slay 20 wild monsters to prove your readiness for Rank E.", 80, "rew_m_12", Material.IRON_INGOT);
         addPromo("promo_e_to_d", GuildRank.E, GuildQuestType.DELIVER_ITEM, "IRON_INGOT", 32, "Bài Thi Thăng Hạng [E → D]", "Promotion Exam [E → D]", "Thu thập và nộp 32 Phôi Sắt cho Quầy Tiếp Tân để nhận Thẻ Chính Thức [D].", "Deliver 32 Iron Ingots to Reception to earn Official Rank [D].", 130, "rew_m_13", Material.COPPER_INGOT);
@@ -174,16 +220,51 @@ public final class GuildQuestCatalog {
     public int totalSize() { return quests.size(); }
 
     public List<GuildQuest> rollBoardForRank(GuildRank rank, int count) {
+        return rollBoardForRank(rank, count, Collections.emptySet());
+    }
+
+    public List<GuildQuest> rollBoardForRank(GuildRank rank, int count, java.util.Collection<String> excludeIds) {
         GuildRank r = rank == null ? GuildRank.F : rank;
-        List<GuildQuest> eligible = new ArrayList<>();
+        java.util.Set<String> excluded = excludeIds == null ? Collections.emptySet() : new java.util.HashSet<>(excludeIds);
+        List<GuildQuest> fresh = new ArrayList<>();
+        List<GuildQuest> fallback = new ArrayList<>();
         for (GuildQuest q : regularQuests) {
-            if (q.getMinRank().getTier() <= r.getTier()) eligible.add(q);
+            if (q.getMinRank().getTier() <= r.getTier()) {
+                fallback.add(q);
+                if (!excluded.contains(q.getId())) {
+                    fresh.add(q);
+                }
+            }
         }
-        Collections.shuffle(eligible);
+        Collections.shuffle(fresh);
+        Collections.shuffle(fallback);
+
         List<GuildQuest> picked = new ArrayList<>();
-        for (GuildQuest q : eligible) {
+        java.util.Set<String> pickedIds = new java.util.HashSet<>();
+        java.util.Map<GuildQuestType, Integer> typeCounts = new java.util.HashMap<>();
+
+        // Pass 1: diversify categories (max 2 per GuildQuestType) from non-repeated pool
+        for (GuildQuest q : fresh) {
             if (picked.size() >= count) break;
-            picked.add(q);
+            int tc = typeCounts.getOrDefault(q.getType(), 0);
+            if (tc < 2 && pickedIds.add(q.getId())) {
+                picked.add(q);
+                typeCounts.put(q.getType(), tc + 1);
+            }
+        }
+        // Pass 2: fill remaining from non-repeated pool
+        for (GuildQuest q : fresh) {
+            if (picked.size() >= count) break;
+            if (pickedIds.add(q.getId())) {
+                picked.add(q);
+            }
+        }
+        // Pass 3: fallback if eligible pool was smaller than count
+        for (GuildQuest q : fallback) {
+            if (picked.size() >= count) break;
+            if (pickedIds.add(q.getId())) {
+                picked.add(q);
+            }
         }
         return picked;
     }

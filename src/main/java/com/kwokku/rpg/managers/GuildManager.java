@@ -172,7 +172,8 @@ public final class GuildManager {
     public void rollNewBoard(PlayerProfile profile) {
         int boardSize = Math.max(6, Math.min(21, plugin.getConfig().getInt("guild.board-size", 12)));
         int hours = Math.max(1, plugin.getConfig().getInt("guild.board-refresh-hours", 24));
-        List<GuildQuest> rolled = questCatalog.rollBoardForRank(profile.getGuildRank(), boardSize);
+        List<String> previousIds = new ArrayList<>(profile.getBoardQuestIds());
+        List<GuildQuest> rolled = questCatalog.rollBoardForRank(profile.getGuildRank(), boardSize, previousIds);
         profile.getBoardQuestIds().clear();
         for (GuildQuest q : rolled) profile.getBoardQuestIds().add(q.getId());
         profile.setBoardResetEpochSeconds((System.currentTimeMillis() / 1000L) + (hours * 3600L));
@@ -440,16 +441,24 @@ public final class GuildManager {
         return questTarget != null && eventTarget != null && questTarget.equalsIgnoreCase(eventTarget);
     }
 
+    private boolean isEligibleDeliveryStack(ItemStack item, Material targetMat) {
+        if (item == null || item.getType() != targetMat) return false;
+        if (plugin.getCurrencyManager().getCurrencyType(item) != null) return false;
+        String consId = plugin.getWeaponManager().getConsumableId(item);
+        if ("mutated_rotten_flesh".equalsIgnoreCase(consId)) {
+            return targetMat == Material.ROTTEN_FLESH;
+        }
+        String itemType = plugin.getWeaponManager().getItemType(item);
+        if (itemType != null) return false;
+        return !item.hasItemMeta() || !item.getItemMeta().hasDisplayName();
+    }
+
     public int countDeliveryItems(Player player, String materialName) {
         Material mat = Material.matchMaterial(materialName);
         if (mat == null) return 0;
         int total = 0;
         for (ItemStack item : player.getInventory().getContents()) {
-            if (item == null || item.getType() != mat) continue;
-            if (plugin.getCurrencyManager().getCurrencyType(item) != null) continue;
-            String itemType = plugin.getWeaponManager().getItemType(item);
-            if (itemType != null && !"CONSUMABLE".equals(itemType)) continue;
-            total += item.getAmount();
+            if (isEligibleDeliveryStack(item, mat)) total += item.getAmount();
         }
         return total;
     }
@@ -462,10 +471,7 @@ public final class GuildManager {
         ItemStack[] contents = player.getInventory().getContents();
         for (int i = 0; i < contents.length && rem > 0; i++) {
             ItemStack item = contents[i];
-            if (item == null || item.getType() != mat) continue;
-            if (plugin.getCurrencyManager().getCurrencyType(item) != null) continue;
-            String itemType = plugin.getWeaponManager().getItemType(item);
-            if (itemType != null && !"CONSUMABLE".equals(itemType)) continue;
+            if (!isEligibleDeliveryStack(item, mat)) continue;
             int take = Math.min(rem, item.getAmount());
             if (take >= item.getAmount()) contents[i] = null;
             else item.setAmount(item.getAmount() - take);
@@ -526,6 +532,19 @@ public final class GuildManager {
 
     public boolean isQuestBoardBlock(Block block) {
         return block != null && boardBlockKeys.contains(blockKey(block));
+    }
+
+    public void unregisterQuestBoardBlock(Block block) {
+        if (block == null || block.getWorld() == null) return;
+        if (boardBlockKeys.remove(blockKey(block))) {
+            saveLocations();
+            Location center = block.getLocation().add(0.5, 1.35, 0.5);
+            for (Entity e : block.getWorld().getNearbyEntities(center, 1.0, 1.5, 1.0)) {
+                if (e instanceof ArmorStand stand && stand.isMarker()) {
+                    stand.remove();
+                }
+            }
+        }
     }
 
     private String blockKey(Block b) {

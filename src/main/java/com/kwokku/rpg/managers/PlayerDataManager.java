@@ -243,12 +243,12 @@ public final class PlayerDataManager {
         });
     }
 
-    public void saveProfile(PlayerProfile profile) {
+    public synchronized void saveProfile(PlayerProfile profile) {
         writeProfileToConfig(profile);
         saveConfigFile();
     }
 
-    public void saveAll() {
+    public synchronized void saveAll() {
         for (PlayerProfile profile : profiles.values()) {
             writeProfileToConfig(profile);
         }
@@ -487,6 +487,6 @@ public final class PlayerDataManager {
     }
 
     public void startAutoSaveTask() {
-        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::saveAll, 20L * 180, 20L * 180);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::saveAll, 20L * 180, 20L * 180);
     }
 }

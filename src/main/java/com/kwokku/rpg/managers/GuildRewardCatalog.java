@@ -187,13 +187,34 @@ public final class GuildRewardCatalog {
 
     public GuildReward rollRewardForRank(GuildRank rank) {
         GuildRank r = rank == null ? GuildRank.F : rank;
-        List<GuildReward> pool = new ArrayList<>();
+        List<GuildReward> standardPool = new ArrayList<>();
+        List<GuildReward> jackpotPool = new ArrayList<>();
         for (GuildReward rew : rewards.values()) {
-            if (rew.getMinRank().getTier() <= r.getTier() && rew.getMinRank().getTier() >= Math.max(0, r.getTier() - 2)) {
-                pool.add(rew);
+            int tier = rew.getMinRank().getTier();
+            if (tier > r.getTier() || tier < Math.max(0, r.getTier() - 2)) {
+                continue;
+            }
+            // High-tier gear/relics/netherite/totem go into jackpot pool (20% roll weight)
+            boolean isJackpot = tier >= GuildRank.B.getTier()
+                    && (rew.getId().startsWith("rew_g_") || rew.getId().equals("rew_r_07")
+                    || rew.getId().equals("rew_r_08") || rew.getId().equals("rew_r_10")
+                    || rew.getId().equals("rew_r_11") || rew.getId().equals("rew_t_12")
+                    || rew.getId().equals("rew_t_13") || rew.getId().equals("rew_t_16")
+                    || rew.getId().equals("rew_t_17"));
+            if (isJackpot) {
+                jackpotPool.add(rew);
+            } else {
+                standardPool.add(rew);
             }
         }
-        if (pool.isEmpty()) pool.addAll(rewards.values());
-        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        if (!jackpotPool.isEmpty() && rng.nextDouble() < 0.20) {
+            return jackpotPool.get(rng.nextInt(jackpotPool.size()));
+        }
+        if (!standardPool.isEmpty()) {
+            return standardPool.get(rng.nextInt(standardPool.size()));
+        }
+        List<GuildReward> fallback = new ArrayList<>(rewards.values());
+        return fallback.get(rng.nextInt(fallback.size()));
     }
 }

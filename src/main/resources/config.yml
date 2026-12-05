@@ -1,5 +1,5 @@
 # ==========================================================
-# Cau hinh Plugin KwokkuRPG v2.8.0
+# Cau hinh Plugin KwokkuRPG v2.8.1
 # Ho tro ma mau & (vi du: &a, &e, &c, &6, &l...)
 # ==========================================================
 
@@ -98,3 +98,11 @@ guild:
   emergency-interval-seconds: 2700
   emergency-min-radius: 60
   emergency-max-radius: 180
+
+market:
+  enabled: true
+  max-price-increase-percent: 50.0
+  max-price-discount-percent: 25.0
+  max-sell-penalty-percent: 40.0
+  recovery-interval-minutes: 15
+  recovery-rate: 0.25

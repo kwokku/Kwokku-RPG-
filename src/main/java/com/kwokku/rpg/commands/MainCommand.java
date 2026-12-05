@@ -203,7 +203,7 @@ public final class MainCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(Player player, boolean en) {
         player.sendMessage(ColorUtil.toComponent("&8&m=========================================="));
-        player.sendMessage(ColorUtil.toComponent(en ? "&6&l⚔ KwokkuRPG v2.8.0 — Commands" : "&6&l⚔ KwokkuRPG v2.8.0 — Danh Sách Lệnh"));
+        player.sendMessage(ColorUtil.toComponent(en ? "&6&l⚔ KwokkuRPG v2.8.1 — Commands" : "&6&l⚔ KwokkuRPG v2.8.1 — Danh Sách Lệnh"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k lang [vi|en] &7- Switch language" : "&e/k lang [vi|en] &7- Chuyển đổi Tiếng Việt / Tiếng Anh"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k tanthu &7- Claim Starter Kit" : "&e/k tanthu &7- Nhận gói Kiếm & Giáp Tân Thủ"));
         player.sendMessage(ColorUtil.toComponent(en ? "&e/k guild [register|board|active|card|tpbounty] &7- Adventurer's Guild (100+ Quests)" : "&e/k guild [register|board|active|card|tpbounty] &7- Hội Mạo Hiểm Giả (100+ Nhiệm Vụ)"));

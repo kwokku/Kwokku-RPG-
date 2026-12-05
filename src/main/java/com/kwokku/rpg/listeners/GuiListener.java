@@ -221,7 +221,10 @@ public final class GuiListener implements Listener {
         }
 
         boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
-        buyItem(player, offer.getCurrencyType(), offer.getPrice(), offer.createRewardItem(en), en);
+        int effectivePrice = plugin.getMarketManager().getEffectiveBuyPrice(player, category, offer);
+        if (buyItemExact(player, offer.getCurrencyType(), effectivePrice, offer.createRewardItem(en), en)) {
+            plugin.getMarketManager().recordPurchase(category, offer.getOfferId(), plugin.getGuiManager().getCategoryOfferIds(category));
+        }
         plugin.getGuiManager().openShopCategoryGui(player, category, currentPage);
     }
 
@@ -440,24 +443,24 @@ public final class GuiListener implements Listener {
         }
     }
 
-    private void buyItem(Player player, String currency, int cost, ItemStack reward, boolean en) {
-        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
-        int finalCost = plugin.getPlayerDataManager().applyGuildShopDiscount(profile, cost);
+    private boolean buyItemExact(Player player, String currency, int finalCost, ItemStack reward, boolean en) {
         if (!plugin.getCurrencyManager().takeCurrency(player, currency, finalCost)) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cNot enough currency!" : "&cBạn không đủ tiền tệ để mua vật phẩm này!")));
-            return;
+            return false;
         }
         giveOrDrop(player, reward);
         plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "SHOP_BUY", 1);
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1.0f, 1.2f);
         player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&aPurchase successful!" : "&aMua vật phẩm thành công!")));
+        return true;
     }
 
     private void handleSellAll(Player player, Inventory inv) {
         boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
-        int copperEarned = 0;
-        int silverEarned = 0;
+        int bookCopper = 0;
+        int rawGearSilver = 0;
+        int gearSoldUnits = 0;
         int rottenCount = 0;
 
         for (int i = 0; i < 18; i++) {
@@ -471,21 +474,25 @@ public final class GuiListener implements Listener {
                 continue;
             }
             String type = plugin.getWeaponManager().getItemType(item);
-            // Both Ancient Spellbooks & Sword Skill Books sell for exactly 1 Copper Coin per book!
             if ("SPELLBOOK".equals(type) || "SWORD_SKILL_BOOK".equals(type)) {
-                copperEarned += item.getAmount();
+                bookCopper += item.getAmount();
                 inv.setItem(i, null);
             } else if ("SWORD".equals(type) || "ARMOR".equals(type) || "BOW".equals(type) || "STAFF".equals(type) || "RING".equals(type)) {
                 ItemRarity rarity = plugin.getWeaponManager().getRarity(item);
-                silverEarned += Math.max(1, rarity.getRank()) * item.getAmount();
+                rawGearSilver += Math.max(1, rarity.getRank()) * item.getAmount();
+                gearSoldUnits += item.getAmount();
                 inv.setItem(i, null);
             }
         }
-        copperEarned += rottenCount / 8;
+        int fleshBatches = rottenCount / 8;
         int leftoverRotten = rottenCount % 8;
         if (leftoverRotten > 0) {
             giveOrDrop(player, new ItemStack(Material.ROTTEN_FLESH, leftoverRotten));
         }
+
+        int fleshCopper = plugin.getMarketManager().applySellSupplyAdjustment("ROTTEN_FLESH", fleshBatches, fleshBatches * 8);
+        int copperEarned = bookCopper + fleshCopper;
+        int silverEarned = plugin.getMarketManager().applySellSupplyAdjustment("RPG_GEAR", rawGearSilver, gearSoldUnits);
 
         if (copperEarned == 0 && silverEarned == 0) {
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&eNo sellable RPG items found!" : "&eKhông có vật phẩm hợp lệ để bán!")));

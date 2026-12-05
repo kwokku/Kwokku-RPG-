@@ -9,7 +9,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import com.kwokku.rpg.utils.ColorUtil;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -106,6 +108,9 @@ public final class GuildListener implements Listener {
                     else if (biomeKey.contains("swamp") || biomeKey.contains("mangrove")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "SWAMP", 1);
                     else if (biomeKey.contains("jungle")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "JUNGLE", 1);
                     else if (biomeKey.contains("ocean")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "OCEAN", 1);
+                    else if (biomeKey.contains("plains") || biomeKey.contains("meadow") || biomeKey.contains("savanna")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "PLAINS", 1);
+                    else if (biomeKey.contains("river")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "RIVER", 1);
+                    else if (biomeKey.contains("hills") || biomeKey.contains("peak") || biomeKey.contains("mountain") || biomeKey.contains("slope")) plugin.getGuildManager().onProgress(p, GuildQuestType.VISIT_BIOME, "MOUNTAIN", 1);
                 }
             }
         }
@@ -153,6 +158,34 @@ public final class GuildListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onProtectQuestBoard(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        if (!plugin.getGuildManager().isQuestBoardBlock(block)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
+        if (!player.hasPermission("kwokkurpg.admin")) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&cYou cannot break the Adventurer's Guild Quest Board!"
+                    : "&cBạn không thể phá Bảng Ủy Thác của Hội Mạo Hiểm Giả!")));
+            return;
+        }
+        plugin.getGuildManager().unregisterQuestBoardBlock(block);
+        player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&eRemoved this Adventurer's Guild Quest Board."
+                : "&eĐã gỡ bỏ Bảng Ủy Thác Hội Mạo Hiểm Giả tại đây.")));
+    }
+
+    private boolean isFullyGrownCrop(Block block) {
+        if (block.getBlockData() instanceof Ageable ageable) {
+            return ageable.getAge() >= ageable.getMaximumAge();
+        }
+        return true;
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
@@ -173,14 +206,21 @@ public final class GuildListener implements Listener {
         else if (mat == Material.ANCIENT_DEBRIS) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "ANCIENT_DEBRIS", 1);
         else if (mat == Material.OBSIDIAN || mat == Material.CRYING_OBSIDIAN) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "OBSIDIAN", 1);
         else if (mat == Material.AMETHYST_CLUSTER) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "AMETHYST", 1);
-        else if (mat == Material.STONE || mat == Material.DEEPSLATE) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "STONE", 1);
+        else if (mat == Material.STONE || mat == Material.DEEPSLATE || mat == Material.COBBLESTONE) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "STONE", 1);
+        else if (mat == Material.DIRT || mat == Material.GRASS_BLOCK || mat == Material.SAND || mat == Material.RED_SAND || mat == Material.GRAVEL) plugin.getGuildManager().onProgress(player, GuildQuestType.MINE_BLOCK, "DIRT_SAND", 1);
 
-        if (mat == Material.WHEAT) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "WHEAT", 1);
-        else if (mat == Material.CARROTS) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "CARROT", 1);
-        else if (mat == Material.POTATOES) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "POTATO", 1);
+        if (mat == Material.WHEAT && isFullyGrownCrop(block)) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "WHEAT", 1);
+        else if (mat == Material.CARROTS && isFullyGrownCrop(block)) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "CARROT", 1);
+        else if (mat == Material.POTATOES && isFullyGrownCrop(block)) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "POTATO", 1);
+        else if (mat == Material.BEETROOTS && isFullyGrownCrop(block)) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "BEETROOT", 1);
         else if (mat == Material.MELON || mat == Material.PUMPKIN) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "MELON_PUMPKIN", 1);
         else if (mat == Material.SUGAR_CANE) plugin.getGuildManager().onProgress(player, GuildQuestType.HARVEST_CROP, "SUGAR_CANE", 1);
-        else if (name.endsWith("_LOG") || name.endsWith("_STEM")) plugin.getGuildManager().onProgress(player, GuildQuestType.CHOP_WOOD, "ANY_LOG", 1);
+        else if (name.endsWith("_LOG") || name.endsWith("_STEM")) {
+            plugin.getGuildManager().onProgress(player, GuildQuestType.CHOP_WOOD, "ANY_LOG", 1);
+            if (mat == Material.OAK_LOG) plugin.getGuildManager().onProgress(player, GuildQuestType.CHOP_WOOD, "OAK_LOG", 1);
+            else if (mat == Material.BIRCH_LOG) plugin.getGuildManager().onProgress(player, GuildQuestType.CHOP_WOOD, "BIRCH_LOG", 1);
+            else if (mat == Material.SPRUCE_LOG) plugin.getGuildManager().onProgress(player, GuildQuestType.CHOP_WOOD, "SPRUCE_LOG", 1);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

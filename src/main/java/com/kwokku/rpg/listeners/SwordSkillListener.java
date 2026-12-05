@@ -119,6 +119,7 @@ public final class SwordSkillListener implements Listener {
         if (!plugin.getManaManager().consumeMana(player, skill.getManaCost())) {
             return;
         }
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "SWORD_SKILL", 1);
 
         double cdr = plugin.getPlayerDataManager().getCooldownReductionRatio(profile, false);
         plugin.getCooldownManager().setCooldown(player.getUniqueId(), cdKey, Math.max(1.2, skill.getCooldownSeconds() * (1.0 - cdr)));

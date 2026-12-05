@@ -20,6 +20,7 @@ import com.kwokku.rpg.managers.DungeonArenaManager;
 import com.kwokku.rpg.managers.GuildManager;
 import com.kwokku.rpg.managers.LootManager;
 import com.kwokku.rpg.managers.ManaManager;
+import com.kwokku.rpg.managers.MarketManager;
 import com.kwokku.rpg.managers.MobManager;
 import com.kwokku.rpg.managers.PlayerDataManager;
 import com.kwokku.rpg.managers.PortalManager;
@@ -48,6 +49,7 @@ public final class KwokkuRPG extends JavaPlugin {
     private PortalManager portalManager;
     private QuestManager questManager;
     private GuildManager guildManager;
+    private MarketManager marketManager;
     private ScoreboardManager scoreboardManager;
     private RpgGuiManager guiManager;
     private ElementalBowListener elementalBowListener;
@@ -70,6 +72,7 @@ public final class KwokkuRPG extends JavaPlugin {
         this.portalManager = new PortalManager(this);
         this.questManager = new QuestManager(this);
         this.guildManager = new GuildManager(this);
+        this.marketManager = new MarketManager(this);
         this.scoreboardManager = new ScoreboardManager(this);
         this.guiManager = new RpgGuiManager(this);
         this.elementalBowListener = new ElementalBowListener(this);
@@ -81,12 +84,13 @@ public final class KwokkuRPG extends JavaPlugin {
         this.manaManager.startManaTask();
         this.portalManager.startScheduler();
         this.guildManager.startScheduler();
+        this.marketManager.startScheduler();
         this.scoreboardManager.startTask();
         this.playerDataManager.startAutoSaveTask();
         this.elementalBowListener.startScheduler();
         this.guildListener.startExplorationTask();
 
-        getLogger().info("KwokkuRPG v2.8.0 (Adventurer's Guild: "
+        getLogger().info("KwokkuRPG v2.8.1 (Adventurer's Guild: "
                 + guildManager.getQuestCatalog().totalSize() + " quests, "
                 + guildManager.getRewardCatalog().size() + " rewards) da khoi dong thanh cong!");
     }
@@ -95,6 +99,7 @@ public final class KwokkuRPG extends JavaPlugin {
     public void onDisable() {
         if (this.guildListener != null) this.guildListener.shutdown();
         if (this.elementalBowListener != null) this.elementalBowListener.shutdown();
+        if (this.marketManager != null) this.marketManager.shutdown();
         if (this.guildManager != null) this.guildManager.shutdown();
         if (this.mobManager != null) this.mobManager.stopAllBossAi();
         if (this.skillEffectEngine != null) this.skillEffectEngine.clearAllBossVisuals();
@@ -142,6 +147,7 @@ public final class KwokkuRPG extends JavaPlugin {
     public PortalManager getPortalManager() { return portalManager; }
     public QuestManager getQuestManager() { return questManager; }
     public GuildManager getGuildManager() { return guildManager; }
+    public MarketManager getMarketManager() { return marketManager; }
     public ScoreboardManager getScoreboardManager() { return scoreboardManager; }
     public RpgGuiManager getGuiManager() { return guiManager; }
 }

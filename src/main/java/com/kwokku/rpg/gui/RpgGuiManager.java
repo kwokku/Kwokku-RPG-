@@ -62,6 +62,15 @@ public final class RpgGuiManager {
         return offerById.get(offerId);
     }
 
+    public List<String> getCategoryOfferIds(ShopCategory category) {
+        List<ShopOffer> offers = categoryOffers.getOrDefault(category, List.of());
+        List<String> ids = new ArrayList<>(offers.size());
+        for (ShopOffer o : offers) {
+            ids.add(o.getOfferId());
+        }
+        return ids;
+    }
+
     private void initShopCatalog() {
         // 1. FOOD SHOP (/k shop doan | /k shop food)
         registerOffer(ShopCategory.FOOD, new ShopOffer("food_bread", CurrencyManager.COPPER, 2,
@@ -381,7 +390,7 @@ public final class RpgGuiManager {
             int offerIdx = startIndex + i;
             if (offerIdx < offers.size()) {
                 ShopOffer offer = offers.get(offerIdx);
-                inv.setItem(guiSlot, buildShopOfferDisplay(offer, player, en));
+                inv.setItem(guiSlot, buildShopOfferDisplay(category, offer, player, en));
             } else {
                 inv.setItem(guiSlot, null);
             }
@@ -423,20 +432,45 @@ public final class RpgGuiManager {
         player.openInventory(inv);
     }
 
-    private ItemStack buildShopOfferDisplay(ShopOffer offer, Player player, boolean en) {
+    private ItemStack buildShopOfferDisplay(ShopCategory category, ShopOffer offer, Player player, boolean en) {
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
-        int finalPrice = plugin.getPlayerDataManager().applyGuildShopDiscount(profile, offer.getPrice());
+        int basePrice = offer.getPrice();
+        int marketDelta = plugin.getMarketManager().getMarketDeltaPercent(category, offer.getOfferId());
+        int finalPrice = plugin.getMarketManager().getEffectiveBuyPrice(player, category, offer);
+        int guildDisc = profile.isGuildRegistered() ? profile.getGuildRank().getShopDiscountPercent() : 0;
+
         ItemStack copy = offer.createRewardItem(en).clone();
         ItemMeta meta = copy.getItemMeta();
         if (meta != null) {
             List<Component> lore = meta.lore() != null ? new ArrayList<>(meta.lore()) : new ArrayList<>();
             lore.add(ColorUtil.toComponent(" "));
-            if (finalPrice < offer.getPrice()) {
-                int disc = profile.getGuildRank().getShopDiscountPercent();
-                lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), finalPrice, en)
-                        + " &a(-" + disc + "% " + profile.getGuildRank().getBadge() + "&a)"));
+            String coinUnit = switch (offer.getCurrencyType()) {
+                case CurrencyManager.GOLD -> en ? "Gold" : "Hạt Vàng";
+                case CurrencyManager.SILVER -> en ? "Silver" : "Hạt Bạc";
+                default -> en ? "Copper" : "Hạt Đồng";
+            };
+            if (finalPrice != basePrice) {
+                String tag;
+                if (marketDelta > 0) {
+                    tag = en ? " &c(▲ +" + marketDelta + "% High Demand)" : " &c(▲ +" + marketDelta + "% Cầu cao)";
+                } else if (marketDelta < 0) {
+                    tag = en ? " &a(▼ " + marketDelta + "% Discount)" : " &a(▼ " + marketDelta + "% Giảm giá)";
+                } else {
+                    tag = " &a(-" + guildDisc + "% " + profile.getGuildRank().getBadge() + "&a)";
+                }
+                lore.add(ColorUtil.toComponent((en ? "&7Price: &8&m" : "&7Giá: &8&m") + basePrice + " " + coinUnit
+                        + "&r &e→ &6&l" + finalPrice + " " + coinUnit + tag));
             } else {
-                lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), offer.getPrice(), en)));
+                String trend = "";
+                if (marketDelta > 0) {
+                    trend = en ? " &c(▲ +" + marketDelta + "% Demand)" : " &c(▲ +" + marketDelta + "% Cầu tăng)";
+                } else if (marketDelta < 0) {
+                    trend = en ? " &a(▼ " + marketDelta + "% Low Demand)" : " &a(▼ " + marketDelta + "% Ít người mua)";
+                }
+                lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), basePrice, en) + trend));
+            }
+            if (guildDisc > 0 && marketDelta != 0) {
+                lore.add(ColorUtil.toComponent((en ? "&7Guild Rank Bonus: &a-" : "&7Ưu đãi Hạng Hội: &a-") + guildDisc + "% " + profile.getGuildRank().getBadge()));
             }
             lore.add(ColorUtil.toComponent(en ? "&a▸ Click to purchase!" : "&a▸ Bấm để mua ngay!"));
             meta.lore(lore);
@@ -492,12 +526,16 @@ public final class RpgGuiManager {
         for (int i = 18; i < 27; i++) {
             inv.setItem(i, createIcon(Material.BLACK_STAINED_GLASS_PANE, " ", List.of()));
         }
+        int fleshPen = plugin.getMarketManager().getSellPenaltyPercent("ROTTEN_FLESH");
+        int gearPen = plugin.getMarketManager().getSellPenaltyPercent("RPG_GEAR");
         inv.setItem(22, createIcon(Material.EMERALD_BLOCK,
                 en ? "&a&l✔ CONFIRM SELL ALL" : "&a&l✔ XÁC NHẬN BÁN TOÀN BỘ",
                 List.of(
-                        en ? "&7• Rotten Flesh: &c1 Copper &7/ 8 items" : "&7• Thịt thối: &c1 Hạt Đồng &7/ 8 cái",
+                        (en ? "&7• Rotten Flesh: &c1 Copper &7/ 8 items" : "&7• Thịt thối: &c1 Hạt Đồng &7/ 8 cái")
+                                + (fleshPen > 0 ? " &c(-" + fleshPen + "% Cung thừa)" : " &a(Giá chuẩn)"),
                         en ? "&7• Spellbooks & Sword Skill Books: &c1 Copper &7/ book" : "&7• Sách Phép & Sách Kỹ Năng: &c1 Hạt Đồng &7/ quyển",
-                        en ? "&7• RPG Gear: &f1-7 Silver &7by rarity" : "&7• Trang bị RPG: &f1-7 Hạt Bạc &7tùy phẩm chất"
+                        (en ? "&7• RPG Gear: &f1-7 Silver &7by rarity" : "&7• Trang bị RPG: &f1-7 Hạt Bạc &7tùy phẩm chất")
+                                + (gearPen > 0 ? " &c(-" + gearPen + "% Cung thừa)" : " &a(Giá chuẩn)")
                 )));
         inv.setItem(26, createIcon(Material.BARRIER,
                 en ? "&c&l[ ✖ ] BACK TO SHOP MENU" : "&c&l[ ✖ ] QUAY LẠI MENU SHOP",
