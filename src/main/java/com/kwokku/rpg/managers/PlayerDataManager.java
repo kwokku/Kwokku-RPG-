@@ -1,0 +1,360 @@
+package com.kwokku.rpg.managers;
+
+import com.kwokku.rpg.KwokkuRPG;
+import com.kwokku.rpg.models.PlayerProfile;
+import com.kwokku.rpg.utils.ColorUtil;
+import com.kwokku.rpg.utils.CompatUtil;
+import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class PlayerDataManager {
+
+    private final KwokkuRPG plugin;
+    private final File dataDir;
+    private final File statsFile;
+    private final File legacyPlayersFile;
+    private FileConfiguration statsConfig;
+    private final Map<UUID, PlayerProfile> profiles = new ConcurrentHashMap<>();
+
+    public PlayerDataManager(KwokkuRPG plugin) {
+        this.plugin = plugin;
+        this.dataDir = new File(plugin.getDataFolder(), "data");
+        this.statsFile = new File(dataDir, "player_stats.yml");
+        this.legacyPlayersFile = new File(plugin.getDataFolder(), "players.yml");
+        initStorage();
+    }
+
+    private void initStorage() {
+        if (!plugin.getDataFolder().exists()) {
+            plugin.getDataFolder().mkdirs();
+        }
+        if (!dataDir.exists()) {
+            dataDir.mkdirs();
+        }
+        if (!statsFile.exists()) {
+            try {
+                statsFile.createNewFile();
+            } catch (IOException e) {
+                plugin.getLogger().severe("Khong the tao tep data/player_stats.yml: " + e.getMessage());
+            }
+        }
+        this.statsConfig = YamlConfiguration.loadConfiguration(statsFile);
+        migrateLegacyPlayersIfPresent();
+        loadAllFromDisk();
+    }
+
+    private void migrateLegacyPlayersIfPresent() {
+        if (!legacyPlayersFile.exists()) {
+            return;
+        }
+        FileConfiguration legacy = YamlConfiguration.loadConfiguration(legacyPlayersFile);
+        ConfigurationSection source = legacy.isConfigurationSection("players")
+                ? legacy.getConfigurationSection("players")
+                : legacy;
+        if (source == null) {
+            return;
+        }
+
+        int migrated = 0;
+        for (String key : source.getKeys(false)) {
+            UUID uuid;
+            try {
+                uuid = UUID.fromString(key);
+            } catch (IllegalArgumentException ignored) {
+                continue;
+            }
+            String targetBase = "players." + uuid;
+            if (statsConfig.isConfigurationSection(targetBase)) {
+                continue;
+            }
+            ConfigurationSection sec = source.getConfigurationSection(key);
+            if (sec == null) {
+                continue;
+            }
+            PlayerProfile profile = readProfileSection(uuid, sec);
+            writeProfileToConfig(profile);
+            migrated++;
+        }
+
+        if (migrated > 0) {
+            saveConfigFile();
+            plugin.getLogger().info("[KwokkuRPG] Da tu dong di chuyen " + migrated
+                    + " nguoi choi tu players.yml sang data/player_stats.yml!");
+        }
+    }
+
+    private void loadAllFromDisk() {
+        ConfigurationSection playersSection = statsConfig.getConfigurationSection("players");
+        if (playersSection == null) {
+            return;
+        }
+        for (String key : playersSection.getKeys(false)) {
+            try {
+                UUID uuid = UUID.fromString(key);
+                ConfigurationSection sec = playersSection.getConfigurationSection(key);
+                if (sec != null) {
+                    profiles.put(uuid, readProfileSection(uuid, sec));
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Skip non-UUID entries
+            }
+        }
+    }
+
+    private PlayerProfile readProfileSection(UUID uuid, ConfigurationSection sec) {
+        String name = sec.getString("name", sec.getString("last-name", "Unknown"));
+        PlayerProfile profile = new PlayerProfile(uuid, name);
+        profile.setLevel(sec.getInt("level", 1));
+        profile.setExp(sec.getDouble("exp", 0.0));
+        profile.setSkillPoints(sec.getInt("skill-points", sec.getInt("skillPoints", 0)));
+
+        // 5 skill branches (with fallback keys for older versions)
+        profile.setHealthLevel(sec.getInt("stats.health", sec.getInt("health-level", 0)));
+        profile.setDefenseLevel(sec.getInt("stats.defense", sec.getInt("defense-level", 0)));
+        profile.setSwordLevel(sec.getInt("stats.sword", sec.getInt("sword-level", 0)));
+        profile.setBowLevel(sec.getInt("stats.bow", sec.getInt("bow-level", 0)));
+        profile.setLuckLevel(sec.getInt("stats.luck", sec.getInt("luck-level", 0)));
+
+        profile.setLanguage(sec.getString("language", sec.getString("lang", "vi")));
+        profile.setStarterClaimed(sec.getBoolean("starter-claimed", false));
+        profile.setUnlockedRingSlots(sec.getInt("rings.unlocked-slots", sec.getInt("unlocked-ring-slots", 3)));
+
+        ConfigurationSection ringsSection = sec.getConfigurationSection("rings.items");
+        if (ringsSection != null) {
+            for (String slotKey : ringsSection.getKeys(false)) {
+                try {
+                    int slot = Integer.parseInt(slotKey);
+                    ItemStack item = ringsSection.getItemStack(slotKey);
+                    if (item != null && !item.getType().isAir()) {
+                        profile.setRingItem(slot, item);
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Ignore invalid slot
+                }
+            }
+        }
+
+        profile.setMobKillQuestProgress(sec.getInt("quests.mob-kills", 0));
+        profile.setMobKillQuestClaimed(sec.getBoolean("quests.mob-claimed", false));
+        profile.setBossKillQuestProgress(sec.getInt("quests.boss-kills", 0));
+        profile.setBossKillQuestClaimed(sec.getBoolean("quests.boss-claimed", false));
+        profile.setCurrentMana(getMaxMana(profile));
+        return profile;
+    }
+
+    private void writeProfileToConfig(PlayerProfile profile) {
+        String base = "players." + profile.getUuid();
+        statsConfig.set(base + ".name", profile.getLastKnownName());
+        statsConfig.set(base + ".level", profile.getLevel());
+        statsConfig.set(base + ".exp", profile.getExp());
+        statsConfig.set(base + ".skill-points", profile.getSkillPoints());
+
+        statsConfig.set(base + ".stats.health", profile.getHealthLevel());
+        statsConfig.set(base + ".stats.defense", profile.getDefenseLevel());
+        statsConfig.set(base + ".stats.sword", profile.getSwordLevel());
+        statsConfig.set(base + ".stats.bow", profile.getBowLevel());
+        statsConfig.set(base + ".stats.luck", profile.getLuckLevel());
+
+        statsConfig.set(base + ".language", profile.getLanguage());
+        statsConfig.set(base + ".starter-claimed", profile.isStarterClaimed());
+        statsConfig.set(base + ".rings.unlocked-slots", profile.getUnlockedRingSlots());
+        statsConfig.set(base + ".rings.items", null);
+        for (Map.Entry<Integer, ItemStack> entry : profile.getRingItems().entrySet()) {
+            if (entry.getValue() != null && !entry.getValue().getType().isAir()) {
+                statsConfig.set(base + ".rings.items." + entry.getKey(), entry.getValue());
+            }
+        }
+
+        statsConfig.set(base + ".quests.mob-kills", profile.getMobKillQuestProgress());
+        statsConfig.set(base + ".quests.mob-claimed", profile.isMobKillQuestClaimed());
+        statsConfig.set(base + ".quests.boss-kills", profile.getBossKillQuestProgress());
+        statsConfig.set(base + ".quests.boss-claimed", profile.isBossKillQuestClaimed());
+    }
+
+    public PlayerProfile getProfile(Player player) {
+        PlayerProfile profile = profiles.computeIfAbsent(
+                player.getUniqueId(),
+                id -> {
+                    PlayerProfile created = new PlayerProfile(id, player.getName());
+                    created.setCurrentMana(getMaxMana(created));
+                    return created;
+                }
+        );
+        profile.setLastKnownName(player.getName());
+        return profile;
+    }
+
+    public PlayerProfile getProfile(UUID uuid) {
+        return profiles.computeIfAbsent(uuid, id -> {
+            PlayerProfile created = new PlayerProfile(id, "Unknown");
+            created.setCurrentMana(getMaxMana(created));
+            return created;
+        });
+    }
+
+    public void saveProfile(PlayerProfile profile) {
+        writeProfileToConfig(profile);
+        saveConfigFile();
+    }
+
+    public void saveAll() {
+        for (PlayerProfile profile : profiles.values()) {
+            writeProfileToConfig(profile);
+        }
+        saveConfigFile();
+    }
+
+    private synchronized void saveConfigFile() {
+        try {
+            if (!dataDir.exists()) {
+                dataDir.mkdirs();
+            }
+            statsConfig.save(statsFile);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Loi luu data/player_stats.yml: " + e.getMessage());
+        }
+    }
+
+    public double getRequiredExp(int level) {
+        double base = plugin.getConfig().getDouble("leveling.base-exp-required", 100.0);
+        double inc = plugin.getConfig().getDouble("leveling.exp-increase-per-level", 35.0);
+        return base + Math.max(0, level - 1) * inc;
+    }
+
+    public int getMaxLevel() {
+        return plugin.getConfig().getInt("leveling.max-level", 100);
+    }
+
+    public int getMaxStatLevel() {
+        return plugin.getConfig().getInt("leveling.max-stat-level", 25);
+    }
+
+    public void addExp(Player player, double amount) {
+        if (amount <= 0) {
+            return;
+        }
+        PlayerProfile profile = getProfile(player);
+        int maxLevel = getMaxLevel();
+        if (profile.getLevel() >= maxLevel) {
+            profile.setExp(0.0);
+            return;
+        }
+        profile.setExp(profile.getExp() + amount);
+        boolean leveledUp = false;
+        while (profile.getLevel() < maxLevel && profile.getExp() >= getRequiredExp(profile.getLevel())) {
+            profile.setExp(profile.getExp() - getRequiredExp(profile.getLevel()));
+            profile.setLevel(profile.getLevel() + 1);
+            profile.setSkillPoints(profile.getSkillPoints() + 2);
+            leveledUp = true;
+        }
+        if (leveledUp) {
+            applyPlayerAttributes(player);
+            profile.setCurrentMana(getMaxMana(profile));
+            player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.15f);
+            boolean en = profile.isEnglish();
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&a&lLEVEL UP! &eYou reached &6Lv." + profile.getLevel() + " &7(+2 Skill Points, use &b/k skill&7)"
+                    : "&a&lLÊN CẤP! &eBạn đã đạt &6Lv." + profile.getLevel() + " &7(+2 Điểm Kỹ Năng, dùng &b/k skill&7)")));
+            saveProfile(profile);
+        }
+    }
+
+    public double getRingBonus(PlayerProfile profile, String bonusType) {
+        double total = 0.0;
+        for (Map.Entry<Integer, ItemStack> entry : profile.getRingItems().entrySet()) {
+            if (entry.getKey() >= profile.getUnlockedRingSlots()) {
+                continue;
+            }
+            ItemStack item = entry.getValue();
+            if (item == null || !item.hasItemMeta()) {
+                continue;
+            }
+            var pdc = item.getItemMeta().getPersistentDataContainer();
+            String type = pdc.get(plugin.getKeys().ringBonusType, PersistentDataType.STRING);
+            Double value = pdc.get(plugin.getKeys().ringBonusValue, PersistentDataType.DOUBLE);
+            if (bonusType.equalsIgnoreCase(type) && value != null) {
+                total += value;
+            }
+        }
+        return total;
+    }
+
+    public double getMaxMana(PlayerProfile profile) {
+        double base = plugin.getConfig().getDouble("mana.base-max-mana", 100.0);
+        double perLvl = plugin.getConfig().getDouble("mana.bonus-mana-per-level", 15.0);
+        double ringMana = getRingBonus(profile, "MANA");
+        return base + (profile.getLevel() - 1) * perLvl + ringMana;
+    }
+
+    public double getManaRegenPerSecond(PlayerProfile profile) {
+        double base = plugin.getConfig().getDouble("mana.base-regen-per-second", 6.0);
+        double perLvl = plugin.getConfig().getDouble("mana.bonus-regen-per-level", 1.5);
+        return base + (profile.getLevel() - 1) * (perLvl * 0.25);
+    }
+
+    public double getDamageMultiplier(PlayerProfile profile, boolean isBow) {
+        double statPct = isBow
+                ? profile.getBowLevel() * plugin.getConfig().getDouble("leveling.bow-damage-per-stat-level", 3.5)
+                : profile.getSwordLevel() * plugin.getConfig().getDouble("leveling.melee-damage-per-stat-level", 3.0);
+        double ringPct = getRingBonus(profile, "DAMAGE");
+        double charmPct = profile.isDamageCharmActive()
+                ? plugin.getConfig().getDouble("consumables.charm-damage-percent", 25.0)
+                : 0.0;
+        return 1.0 + (statPct + ringPct + charmPct) / 100.0;
+    }
+
+    public double getSkillDamageMultiplier(PlayerProfile profile) {
+        double pct = profile.getSwordLevel() * plugin.getConfig().getDouble("leveling.sword-skill-damage-per-stat-level", 3.5)
+                + getRingBonus(profile, "DAMAGE");
+        if (profile.isDamageCharmActive()) {
+            pct += plugin.getConfig().getDouble("consumables.charm-damage-percent", 25.0);
+        }
+        return 1.0 + pct / 100.0;
+    }
+
+    public double getDefenseReductionRatio(PlayerProfile profile) {
+        double pct = profile.getDefenseLevel() * plugin.getConfig().getDouble("leveling.defense-reduction-per-stat-level", 1.2)
+                + getRingBonus(profile, "DEFENSE");
+        return Math.min(0.65, pct / 100.0);
+    }
+
+    public double getCooldownReductionRatio(PlayerProfile profile, boolean isBow) {
+        double pct = isBow
+                ? profile.getBowLevel() * plugin.getConfig().getDouble("leveling.bow-cdr-per-stat-level", 1.5)
+                : profile.getSwordLevel() * plugin.getConfig().getDouble("leveling.sword-cdr-per-stat-level", 1.5);
+        return Math.min(0.50, pct / 100.0);
+    }
+
+    public double getLuckMultiplier(PlayerProfile profile) {
+        double pct = profile.getLuckLevel() * plugin.getConfig().getDouble("leveling.luck-percent-per-stat-level", 2.0)
+                + getRingBonus(profile, "LUCK");
+        return 1.0 + pct / 100.0;
+    }
+
+    public void applyPlayerAttributes(Player player) {
+        PlayerProfile profile = getProfile(player);
+        double healthPerStat = plugin.getConfig().getDouble("leveling.health-per-stat-level", 3.0);
+        double ringHealth = getRingBonus(profile, "HEALTH");
+        double maxHealth = 20.0 + profile.getHealthLevel() * healthPerStat + ringHealth;
+        CompatUtil.setBaseAttribute(player, CompatUtil.maxHealthAttribute(), maxHealth);
+        if (player.getHealth() > maxHealth) {
+            player.setHealth(maxHealth);
+        }
+    }
+
+    public void startAutoSaveTask() {
+        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::saveAll, 20L * 180, 20L * 180);
+    }
+}

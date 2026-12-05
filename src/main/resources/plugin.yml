@@ -1,0 +1,20 @@
+name: KwokkuRPG
+version: '2.7.0'
+main: com.kwokku.rpg.KwokkuRPG
+api-version: '1.21'
+author: kwokku
+description: Plugin RPG sinh ton doc lap toi uu cho dia hinh kwokkuTerra
+
+commands:
+  k:
+    description: Lenh chinh KwokkuRPG (/k help, lang, tanthu, skill, nangcap, suado, shop, quest, nhan, leave, tpgate, spawngate)
+    usage: /k <help|lang|tanthu|skill|nangcap|suado|shop|quest|nhan|leave|tpgate|spawngate>
+    permission: kwokkurpg.use
+
+permissions:
+  kwokkurpg.use:
+    description: Cho phep su dung lenh /k
+    default: true
+  kwokkurpg.admin:
+    description: Quyen quan tri trieu hoi Canh Cong lap tuc (/k spawngate)
+    default: op

@@ -1,0 +1,464 @@
+package com.kwokku.rpg.managers;
+
+import com.kwokku.rpg.KwokkuRPG;
+import com.kwokku.rpg.models.ElementalBowType;
+import com.kwokku.rpg.models.ItemRarity;
+import com.kwokku.rpg.models.SpellBookType;
+import com.kwokku.rpg.models.SwordSkillBookType;
+import com.kwokku.rpg.utils.ColorUtil;
+import com.kwokku.rpg.utils.CompatUtil;
+import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class WeaponManager {
+
+    private final KwokkuRPG plugin;
+
+    public WeaponManager(KwokkuRPG plugin) {
+        this.plugin = plugin;
+    }
+
+    public ItemStack createStarterSword(boolean english) {
+        return createRpgSword(ItemRarity.COMMON, 0, english,
+                english ? "&6&l⚔ Starter Sword" : plugin.getConfig().getString("weapon.base-name", "&6&l⚔ Kiếm Tân Thủ"),
+                null);
+    }
+
+    public ItemStack createRpgSword(ItemRarity rarity, int enhanceLevel, boolean english, String customBaseName) {
+        return createRpgSword(rarity, enhanceLevel, english, customBaseName, null);
+    }
+
+    public ItemStack createRpgSword(
+            ItemRarity rarity,
+            int enhanceLevel,
+            boolean english,
+            String customBaseName,
+            SwordSkillBookType boundSkill
+    ) {
+        Material mat = switch (rarity) {
+            case COMMON -> Material.IRON_SWORD;
+            case UNCOMMON, RARE -> Material.DIAMOND_SWORD;
+            default -> Material.NETHERITE_SWORD;
+        };
+        double baseDmg = plugin.getConfig().getDouble("weapon.initial-base-damage", 6.0) * rarity.getStatMultiplier()
+                + enhanceLevel * plugin.getConfig().getDouble("weapon.damage-per-enhance", 1.8);
+        double skillDmg = plugin.getConfig().getDouble("weapon.initial-skill-damage", 8.0) * rarity.getStatMultiplier()
+                + enhanceLevel * plugin.getConfig().getDouble("weapon.skill-damage-per-enhance", 2.5);
+
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            String baseName = customBaseName != null ? customBaseName
+                    : (rarity.getColor() + (english ? "⚔ RPG Blade" : "⚔ Thần Kiếm RPG"));
+            meta.displayName(ColorUtil.toComponent(baseName + " &e[+" + enhanceLevel + "]"));
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english));
+            lore.add(String.format(english ? "&c⚔ Attack Damage: &f%.1f" : "&c⚔ Sát thương gốc: &f%.1f", baseDmg));
+            lore.add(String.format(english ? "&6✦ Skill Power: &f%.1f" : "&6✦ Lực Kiếm Khí: &f%.1f", skillDmg));
+            if (boundSkill != null) {
+                lore.add((english ? "&dBound Skill: " : "&dKỹ năng đã ép: ") + boundSkill.getName(english));
+                lore.add("&7• " + boundSkill.getDescription(english));
+            } else {
+                lore.add(english ? "&7Right-Click: &eDefault Sword Beam" : "&7Chuột Phải: &eKiếm Khí Cơ Bản");
+            }
+            lore.add(english ? "&7Enhance / Infuse at &b/k nangcap" : "&7Cường hóa / Ép sách tại &b/k nangcap");
+            lore.add("&8&m-------------------------");
+            meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            Enchantment sharp = CompatUtil.resolveEnchantment("sharpness");
+            if (sharp != null && enhanceLevel > 0) {
+                meta.addEnchant(sharp, Math.min(10, enhanceLevel), true);
+            }
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "SWORD");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, rarity.name());
+            pdc.set(plugin.getKeys().enhanceLevel, PersistentDataType.INTEGER, enhanceLevel);
+            pdc.set(plugin.getKeys().baseDamage, PersistentDataType.DOUBLE, baseDmg);
+            pdc.set(plugin.getKeys().skillDamage, PersistentDataType.DOUBLE, skillDmg);
+            if (boundSkill != null) {
+                pdc.set(plugin.getKeys().swordSkill, PersistentDataType.STRING, boundSkill.getId());
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack[] createStarterArmor(boolean english) {
+        return new ItemStack[]{
+                createRpgArmor(Material.IRON_BOOTS, ItemRarity.COMMON, 0, english),
+                createRpgArmor(Material.IRON_LEGGINGS, ItemRarity.COMMON, 0, english),
+                createRpgArmor(Material.IRON_CHESTPLATE, ItemRarity.COMMON, 0, english),
+                createRpgArmor(Material.IRON_HELMET, ItemRarity.COMMON, 0, english)
+        };
+    }
+
+    public ItemStack createRpgArmor(Material material, ItemRarity rarity, int enhanceLevel, boolean english) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            String pieceVi = switch (material) {
+                case IRON_HELMET, DIAMOND_HELMET, NETHERITE_HELMET -> "Mũ Giáp RPG";
+                case IRON_CHESTPLATE, DIAMOND_CHESTPLATE, NETHERITE_CHESTPLATE -> "Áo Giáp RPG";
+                case IRON_LEGGINGS, DIAMOND_LEGGINGS, NETHERITE_LEGGINGS -> "Quần Giáp RPG";
+                default -> "Giày Giáp RPG";
+            };
+            String pieceEn = switch (material) {
+                case IRON_HELMET, DIAMOND_HELMET, NETHERITE_HELMET -> "RPG Helmet";
+                case IRON_CHESTPLATE, DIAMOND_CHESTPLATE, NETHERITE_CHESTPLATE -> "RPG Chestplate";
+                case IRON_LEGGINGS, DIAMOND_LEGGINGS, NETHERITE_LEGGINGS -> "RPG Leggings";
+                default -> "RPG Boots";
+            };
+            meta.displayName(ColorUtil.toComponent(rarity.getColor() + "🛡 " + (english ? pieceEn : pieceVi) + " &e[+" + enhanceLevel + "]"));
+            List<String> lore = List.of(
+                    "&8&m-------------------------",
+                    (english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english),
+                    english ? "&7Enhance at &b/k nangcap" : "&7Cường hóa tại &b/k nangcap",
+                    "&8&m-------------------------"
+            );
+            meta.lore(ColorUtil.toLore(lore));
+            Enchantment prot = CompatUtil.resolveEnchantment("protection");
+            if (prot != null) {
+                meta.addEnchant(prot, Math.min(8, Math.max(1, rarity.getRank() + enhanceLevel / 2)), true);
+            }
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "ARMOR");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, rarity.name());
+            pdc.set(plugin.getKeys().enhanceLevel, PersistentDataType.INTEGER, enhanceLevel);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createMagicStaff(ItemRarity rarity, SpellBookType boundSpell, boolean english) {
+        ItemStack item = new ItemStack(Material.BLAZE_ROD);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(rarity.getColor() + (english ? "🪄 Ancient Magic Staff" : "🪄 Pháp Trượng Cổ Đại")));
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english));
+            if (boundSpell != null) {
+                lore.add((english ? "&dBound Spell: " : "&dPhép đã ép: ") + boundSpell.getName(english));
+                lore.add("&7• " + boundSpell.getDescription(english));
+                lore.add(String.format("&7• Mana: &b%.0f &8| &7CD: &e%.1fs", boundSpell.getManaCost(), boundSpell.getCooldownSeconds()));
+                lore.add(english ? "&a▸ Right-click to cast!" : "&a▸ Bấm Chuột Phải để thi triển!");
+            } else {
+                lore.add(english ? "&7Bound Spell: &8None" : "&7Phép đã ép: &8Chưa có");
+                lore.add(english ? "&e▸ Infuse a Spellbook at /k nangcap" : "&e▸ Ép Sách Phép tại /k nangcap");
+            }
+            lore.add("&8&m-------------------------");
+            meta.lore(ColorUtil.toLore(lore));
+            Enchantment unb = CompatUtil.resolveEnchantment("unbreaking");
+            if (unb != null) {
+                meta.addEnchant(unb, 1, true);
+            }
+            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "STAFF");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, rarity.name());
+            if (boundSpell != null) {
+                pdc.set(plugin.getKeys().staffSpell, PersistentDataType.STRING, boundSpell.getId());
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createSpellBook(SpellBookType type, boolean english) {
+        ItemStack item = new ItemStack(Material.ENCHANTED_BOOK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(type.getName(english)));
+            List<String> lore = List.of(
+                    "&8&m-------------------------",
+                    english ? "&7Type: &dAncient Spellbook" : "&7Loại: &dSách Phép Cổ Đại",
+                    "&7• " + type.getDescription(english),
+                    String.format("&7• Mana: &b%.0f &8| &7CD: &e%.1fs", type.getManaCost(), type.getCooldownSeconds()),
+                    "&8&m-------------------------",
+                    english ? "&e▸ Infuse onto Staff at /k nangcap or Right-Click to cast!"
+                            : "&e▸ Ép lên Pháp Trượng tại /k nangcap hoặc Chuột Phải thi triển!"
+            );
+            meta.lore(ColorUtil.toLore(lore));
+            meta.getPersistentDataContainer().set(plugin.getKeys().itemType, PersistentDataType.STRING, "SPELLBOOK");
+            meta.getPersistentDataContainer().set(plugin.getKeys().spellBookType, PersistentDataType.STRING, type.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createSwordSkillBook(SwordSkillBookType type, boolean english) {
+        ItemStack item = new ItemStack(Material.ENCHANTED_BOOK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(type.getName(english)));
+            List<String> lore = List.of(
+                    "&8&m-------------------------",
+                    english ? "&7Type: &6Sword Skill Book" : "&7Loại: &6Sách Kỹ Năng Kiếm",
+                    "&7• " + type.getDescription(english),
+                    String.format("&7• Mana: &b%.0f &8| &7CD: &e%.1fs &8| &cDMG: &fx%.2f",
+                            type.getManaCost(), type.getCooldownSeconds(), type.getDamageMultiplier()),
+                    "&8&m-------------------------",
+                    english ? "&e▸ Infuse onto RPG Sword at /k nangcap or Right-Click to cast!"
+                            : "&e▸ Ép lên Kiếm RPG tại /k nangcap hoặc Chuột Phải thi triển!"
+            );
+            meta.lore(ColorUtil.toLore(lore));
+            meta.getPersistentDataContainer().set(plugin.getKeys().itemType, PersistentDataType.STRING, "SWORD_SKILL_BOOK");
+            meta.getPersistentDataContainer().set(plugin.getKeys().swordSkillBookType, PersistentDataType.STRING, type.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createElementalBow(ElementalBowType type, ItemRarity rarity, boolean english) {
+        ItemStack item = new ItemStack(Material.BOW);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(type.getName(english)));
+            List<String> lore = List.of(
+                    "&8&m-------------------------",
+                    (english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english),
+                    "&7• " + type.getDescription(english),
+                    "&8&m-------------------------"
+            );
+            meta.lore(ColorUtil.toLore(lore));
+            Enchantment power = CompatUtil.resolveEnchantment("power");
+            if (power != null) {
+                meta.addEnchant(power, Math.min(6, Math.max(1, rarity.getRank())), true);
+            }
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "BOW");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, rarity.name());
+            pdc.set(plugin.getKeys().bowType, PersistentDataType.STRING, type.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createRing(ItemRarity rarity, boolean english) {
+        String[] types = {"HEALTH", "MANA", "DAMAGE", "DEFENSE", "LUCK"};
+        String bonusType = types[ThreadLocalRandom.current().nextInt(types.length)];
+        return createSpecificRing(bonusType, rarity, english);
+    }
+
+    public ItemStack createSpecificRing(String bonusType, ItemRarity rarity, boolean english) {
+        String normType = bonusType == null ? "HEALTH" : bonusType.toUpperCase();
+        double value = switch (normType) {
+            case "HEALTH" -> 2.0 * rarity.getRank();
+            case "MANA" -> 15.0 * rarity.getRank();
+            case "DAMAGE" -> 3.0 * rarity.getRank();
+            case "DEFENSE" -> 2.0 * rarity.getRank();
+            default -> 4.0 * rarity.getRank();
+        };
+        String nameVi = switch (normType) {
+            case "HEALTH" -> "💍 Nhẫn Sinh Mệnh";
+            case "MANA" -> "💍 Nhẫn Ma Lực";
+            case "DAMAGE" -> "💍 Nhẫn Cuồng Sát";
+            case "DEFENSE" -> "💍 Nhẫn Thiết Giáp";
+            default -> "💍 Nhẫn Tài Lộc";
+        };
+        String nameEn = switch (normType) {
+            case "HEALTH" -> "💍 Vitality Ring";
+            case "MANA" -> "💍 Arcane Mana Ring";
+            case "DAMAGE" -> "💍 Berserker Ring";
+            case "DEFENSE" -> "💍 Bastion Ring";
+            default -> "💍 Fortune Ring";
+        };
+        String statVi = switch (normType) {
+            case "HEALTH" -> "+" + (int) value + " Máu tối đa";
+            case "MANA" -> "+" + (int) value + " Mana tối đa";
+            case "DAMAGE" -> "+" + (int) value + "% Sát thương";
+            case "DEFENSE" -> "+" + (int) value + "% Phòng thủ";
+            default -> "+" + (int) value + "% May mắn";
+        };
+        String statEn = switch (normType) {
+            case "HEALTH" -> "+" + (int) value + " Max HP";
+            case "MANA" -> "+" + (int) value + " Max Mana";
+            case "DAMAGE" -> "+" + (int) value + "% Damage";
+            case "DEFENSE" -> "+" + (int) value + "% Defense";
+            default -> "+" + (int) value + "% Luck";
+        };
+
+        ItemStack item = new ItemStack(Material.AMETHYST_SHARD);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(rarity.getColor() + (english ? nameEn : nameVi)));
+            meta.lore(ColorUtil.toLore(List.of(
+                    "&8&m-------------------------",
+                    (english ? "&7Rarity: " : "&7Phẩm chất: ") + rarity.getDisplayName(english),
+                    "&a• " + (english ? statEn : statVi),
+                    english ? "&e▸ Equip inside /k nhan" : "&e▸ Trang bị trong kho /k nhan",
+                    "&8&m-------------------------"
+            )));
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "RING");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, rarity.name());
+            pdc.set(plugin.getKeys().ringId, PersistentDataType.STRING, "ring_" + normType.toLowerCase());
+            pdc.set(plugin.getKeys().ringBonusType, PersistentDataType.STRING, normType);
+            pdc.set(plugin.getKeys().ringBonusValue, PersistentDataType.DOUBLE, value);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createEnhanceStone(int amount, boolean english) {
+        ItemStack item = new ItemStack(Material.NETHER_STAR, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? "&b&l✦ Weapon Enhance Stone" : "&b&l✦ Đá Cường Hóa Vũ Khí"));
+            meta.lore(ColorUtil.toLore(List.of(
+                    english ? "&7Used at &e/k nangcap &7to upgrade RPG gear." : "&7Dùng tại &e/k nangcap &7để cường hóa trang bị RPG."
+            )));
+            meta.getPersistentDataContainer().set(plugin.getKeys().itemType, PersistentDataType.STRING, "ENHANCE_STONE");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createProtectionCharm(int amount, boolean english) {
+        ItemStack item = new ItemStack(Material.PAPER, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? "&e&l📜 Enhance Protection Charm" : "&e&l📜 Bùa Bảo Hộ Cường Hóa"));
+            meta.lore(ColorUtil.toLore(List.of(
+                    english ? "&7Prevents gear breakage when enhancing fails." : "&7Chống vỡ trang bị khi cường hóa thất bại."
+            )));
+            meta.getPersistentDataContainer().set(plugin.getKeys().itemType, PersistentDataType.STRING, "PROTECT_CHARM");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createConsumable(String type, int amount, boolean english) {
+        Material mat;
+        String name;
+        String desc;
+        switch (type.toUpperCase()) {
+            case "MANA_POTION" -> {
+                mat = Material.EXPERIENCE_BOTTLE;
+                name = english ? "&b&l🧪 Mana Elixir" : "&b&l🧪 Bình Hồi Mana";
+                desc = english ? "&7Restores 60% Max Mana on right-click." : "&7Hồi ngay 60% Mana tối đa khi bấm Chuột Phải.";
+            }
+            case "DAMAGE_CHARM" -> {
+                mat = Material.BLAZE_POWDER;
+                name = english ? "&c&l🔥 Berserker Damage Charm" : "&c&l🔥 Bùa Cuồng Nộ (+25% Sát Thương)";
+                desc = english ? "&7+25% Damage for 3 minutes on right-click." : "&7Tăng +25% sát thương trong 3 phút khi dùng.";
+            }
+            default -> {
+                mat = Material.POTION;
+                name = english ? "&c&l❤ Crimson Health Potion" : "&c&l❤ Bình Hồi Máu RPG";
+                desc = english ? "&7Restores 50% Max HP on right-click." : "&7Hồi ngay 50% Máu tối đa khi bấm Chuột Phải.";
+            }
+        }
+        ItemStack item = new ItemStack(mat, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(name));
+            meta.lore(ColorUtil.toLore(List.of(desc)));
+            meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+            meta.getPersistentDataContainer().set(plugin.getKeys().itemType, PersistentDataType.STRING, "CONSUMABLE");
+            meta.getPersistentDataContainer().set(plugin.getKeys().consumableType, PersistentDataType.STRING, type.toUpperCase());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public ItemStack createShopFoodItem(Material material, int amount, String viName, String enName, String viDesc, String enDesc, boolean english) {
+        ItemStack item = new ItemStack(material, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? enName : viName));
+            meta.lore(ColorUtil.toLore(List.of("&7" + (english ? enDesc : viDesc))));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getItemType(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().itemType, PersistentDataType.STRING);
+    }
+
+    public ItemRarity getRarity(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return ItemRarity.COMMON;
+        }
+        return ItemRarity.fromName(item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().rarity, PersistentDataType.STRING));
+    }
+
+    public int getEnhanceLevel(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return 0;
+        }
+        Integer lvl = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().enhanceLevel, PersistentDataType.INTEGER);
+        return lvl == null ? 0 : lvl;
+    }
+
+    public Optional<SpellBookType> getSpellBook(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().spellBookType, PersistentDataType.STRING);
+        return SpellBookType.fromId(id);
+    }
+
+    public Optional<SpellBookType> getStaffSpell(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().staffSpell, PersistentDataType.STRING);
+        return SpellBookType.fromId(id);
+    }
+
+    public Optional<SwordSkillBookType> getSwordSkillBook(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().swordSkillBookType, PersistentDataType.STRING);
+        return SwordSkillBookType.fromId(id);
+    }
+
+    public Optional<SwordSkillBookType> getSwordBoundSkill(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().swordSkill, PersistentDataType.STRING);
+        return SwordSkillBookType.fromId(id);
+    }
+
+    public Optional<ElementalBowType> getElementalBow(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Optional.empty();
+        }
+        String id = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().bowType, PersistentDataType.STRING);
+        return ElementalBowType.fromId(id);
+    }
+
+    public boolean repairItem(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return false;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof Damageable damageable && damageable.getDamage() > 0) {
+            damageable.setDamage(0);
+            item.setItemMeta(meta);
+            return true;
+        }
+        return false;
+    }
+}
