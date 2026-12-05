@@ -2,7 +2,9 @@ package com.kwokku.rpg.managers;
 
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.PlayerProfile;
+import com.kwokku.rpg.models.GuildRank;
 import com.kwokku.rpg.models.RingRelicType;
+import com.kwokku.rpg.models.StaffType;
 import com.kwokku.rpg.utils.ColorUtil;
 import com.kwokku.rpg.utils.CompatUtil;
 import org.bukkit.Bukkit;
@@ -155,6 +157,24 @@ public final class PlayerDataManager {
         profile.setMobKillQuestClaimed(sec.getBoolean("quests.mob-claimed", false));
         profile.setBossKillQuestProgress(sec.getInt("quests.boss-kills", 0));
         profile.setBossKillQuestClaimed(sec.getBoolean("quests.boss-claimed", false));
+
+        profile.setGuildRegistered(sec.getBoolean("guild.registered", false));
+        profile.setGuildRank(GuildRank.fromCode(sec.getString("guild.rank", "F")));
+        profile.setGuildFame(sec.getInt("guild.fame", 0));
+        profile.setGuildQuestsCompleted(sec.getInt("guild.completed", 0));
+        profile.setBoardResetEpochSeconds(sec.getLong("guild.board-reset", 0L));
+        profile.setActivePromotionQuestId(sec.getString("guild.promotion-id", null));
+        profile.setPromotionProgress(sec.getInt("guild.promotion-progress", 0));
+        profile.setFreeRerollDayKey(sec.getLong("guild.free-reroll-day", 0L));
+        profile.getBoardQuestIds().clear();
+        profile.getBoardQuestIds().addAll(sec.getStringList("guild.board-ids"));
+        ConfigurationSection activeSec = sec.getConfigurationSection("guild.active");
+        if (activeSec != null) {
+            for (String qid : activeSec.getKeys(false)) {
+                profile.getActiveGuildQuests().put(qid, activeSec.getInt(qid, 0));
+            }
+        }
+
         profile.setCurrentMana(getMaxMana(profile));
         return profile;
     }
@@ -186,6 +206,20 @@ public final class PlayerDataManager {
         statsConfig.set(base + ".quests.mob-claimed", profile.isMobKillQuestClaimed());
         statsConfig.set(base + ".quests.boss-kills", profile.getBossKillQuestProgress());
         statsConfig.set(base + ".quests.boss-claimed", profile.isBossKillQuestClaimed());
+
+        statsConfig.set(base + ".guild.registered", profile.isGuildRegistered());
+        statsConfig.set(base + ".guild.rank", profile.getGuildRank().getCode());
+        statsConfig.set(base + ".guild.fame", profile.getGuildFame());
+        statsConfig.set(base + ".guild.completed", profile.getGuildQuestsCompleted());
+        statsConfig.set(base + ".guild.board-reset", profile.getBoardResetEpochSeconds());
+        statsConfig.set(base + ".guild.promotion-id", profile.getActivePromotionQuestId());
+        statsConfig.set(base + ".guild.promotion-progress", profile.getPromotionProgress());
+        statsConfig.set(base + ".guild.free-reroll-day", profile.getFreeRerollDayKey());
+        statsConfig.set(base + ".guild.board-ids", profile.getBoardQuestIds());
+        statsConfig.set(base + ".guild.active", null);
+        for (Map.Entry<String, Integer> entry : profile.getActiveGuildQuests().entrySet()) {
+            statsConfig.set(base + ".guild.active." + entry.getKey(), entry.getValue());
+        }
     }
 
     public PlayerProfile getProfile(Player player) {
@@ -431,6 +465,25 @@ public final class PlayerDataManager {
         }
         double moveBonusPct = getRingMoveSpeedPercent(profile);
         CompatUtil.setBaseAttribute(player, CompatUtil.movementSpeedAttribute(), 0.1 * (1.0 + moveBonusPct / 100.0));
+    }
+
+    public double getHeldStaffMagicBonusPercent(Player player) {
+        if (player == null) return 0.0;
+        return plugin.getWeaponManager().getStaffType(player.getInventory().getItemInMainHand())
+                .map(StaffType::getMagicDamageBonusPct).orElse(0.0);
+    }
+
+    public double getHeldStaffManaRegenBonus(Player player) {
+        if (player == null) return 0.0;
+        return plugin.getWeaponManager().getStaffType(player.getInventory().getItemInMainHand())
+                .map(StaffType::getManaRegenBonus).orElse(0.0);
+    }
+
+    public int applyGuildShopDiscount(PlayerProfile profile, int rawCost) {
+        if (profile == null || !profile.isGuildRegistered() || rawCost <= 1) return rawCost;
+        int disc = profile.getGuildRank().getShopDiscountPercent();
+        if (disc <= 0) return rawCost;
+        return Math.max(1, (int) Math.floor(rawCost * (100.0 - disc) / 100.0));
     }
 
     public void startAutoSaveTask() {

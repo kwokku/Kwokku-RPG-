@@ -119,6 +119,7 @@ public final class DungeonListener implements Listener {
             Player attacker = resolvePlayerDamager(event.getDamager());
             if (attacker != null) {
                 plugin.getPortalManager().onCrystalPillarDestroyed(crystal);
+                plugin.getGuildManager().onProgress(attacker, com.kwokku.rpg.models.GuildQuestType.GATE_COMBAT, "CRYSTAL_PILLAR", 1);
             }
             return;
         }

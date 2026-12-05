@@ -1,14 +1,14 @@
 name: KwokkuRPG
-version: '2.7.1'
+version: '2.8.0'
 main: com.kwokku.rpg.KwokkuRPG
 api-version: '1.21'
 author: kwokku
-description: Plugin RPG sinh ton doc lap toi uu cho dia hinh kwokkuTerra
+description: Plugin RPG sinh ton isekai & Hoi Mao Hiem Gia toi uu cho kwokkuTerra
 
 commands:
   k:
-    description: Lenh chinh KwokkuRPG (/k help, lang, tanthu, skill, nangcap, suado, shop, quest, nhan, leave, tpgate, spawngate)
-    usage: /k <help|lang|tanthu|skill|nangcap|suado|shop|quest|nhan|leave|tpgate|spawngate>
+    description: Lenh chinh KwokkuRPG (/k help, lang, tanthu, skill, nangcap, suado, shop, quest, guild, nhan, leave, tpgate, spawngate)
+    usage: /k <help|lang|tanthu|skill|nangcap|suado|shop|quest|guild|nhan|leave|tpgate|spawngate>
     permission: kwokkurpg.use
 
 permissions:
@@ -16,5 +16,5 @@ permissions:
     description: Cho phep su dung lenh /k
     default: true
   kwokkurpg.admin:
-    description: Quyen quan tri trieu hoi Canh Cong lap tuc (/k spawngate)
+    description: Quyen quan tri trieu hoi Canh Cong va quan ly Hoi Mao Hiem Gia
     default: op

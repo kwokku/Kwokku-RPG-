@@ -5,7 +5,12 @@ import com.kwokku.rpg.managers.CurrencyManager;
 import com.kwokku.rpg.managers.QuestManager;
 import com.kwokku.rpg.models.ElementalBowType;
 import com.kwokku.rpg.models.ItemRarity;
+import com.kwokku.rpg.models.GuildQuest;
+import com.kwokku.rpg.models.GuildQuestType;
+import com.kwokku.rpg.models.GuildRank;
+import com.kwokku.rpg.models.GuildReward;
 import com.kwokku.rpg.models.RingRelicType;
+import com.kwokku.rpg.models.StaffType;
 import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.ShopCategory;
 import com.kwokku.rpg.models.ShopOffer;
@@ -144,6 +149,22 @@ public final class RpgGuiManager {
                 en -> plugin.getWeaponManager().createMagicStaff(ItemRarity.EPIC, null, en)));
         registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_staff_legendary", CurrencyManager.GOLD, 10,
                 en -> plugin.getWeaponManager().createMagicStaff(ItemRarity.LEGENDARY, null, en)));
+        for (StaffType st : StaffType.values()) {
+            registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_" + st.getId(), CurrencyManager.GOLD, st.getGoldPrice(),
+                    en -> plugin.getWeaponManager().createElementalStaff(st, null, en)));
+        }
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_thunder_sword", CurrencyManager.GOLD, 8,
+                en -> plugin.getWeaponManager().createThunderSword(en)));
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_boss_slayer_sword", CurrencyManager.GOLD, 14,
+                en -> plugin.getWeaponManager().createBossSlayerSword(en)));
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_guardian_helm", CurrencyManager.GOLD, 4,
+                en -> plugin.getWeaponManager().createGuardianHelmet(en)));
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_guardian_chest", CurrencyManager.GOLD, 6,
+                en -> plugin.getWeaponManager().createGuardianChestplate(en)));
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_guardian_legs", CurrencyManager.GOLD, 5,
+                en -> plugin.getWeaponManager().createGuardianLeggings(en)));
+        registerOffer(ShopCategory.WEAPON, new ShopOffer("wp_swift_boots", CurrencyManager.GOLD, 4,
+                en -> plugin.getWeaponManager().createSwiftBoots(en)));
 
         // 6 Elemental Bows (naturally spills into Page 2!)
         for (ElementalBowType bow : ElementalBowType.values()) {
@@ -171,6 +192,10 @@ public final class RpgGuiManager {
             registerOffer(ShopCategory.RING, new ShopOffer("relic_" + relic.getId(), CurrencyManager.GOLD, relic.getGoldPrice(),
                     en -> plugin.getWeaponManager().createRingRelic(relic, en)));
         }
+        registerOffer(ShopCategory.RING, new ShopOffer("ring_ancient_mana", CurrencyManager.GOLD, 9,
+                en -> plugin.getWeaponManager().createManaRegenRing(en)));
+        registerOffer(ShopCategory.RING, new ShopOffer("ring_fortune_talisman", CurrencyManager.GOLD, 13,
+                en -> plugin.getWeaponManager().createFortuneTalisman(en)));
         registerOffer(ShopCategory.RING, new ShopOffer("ring_mystery_legendary", CurrencyManager.GOLD, 12,
                 en -> plugin.getWeaponManager().createRing(ItemRarity.LEGENDARY, en)));
 
@@ -356,7 +381,7 @@ public final class RpgGuiManager {
             int offerIdx = startIndex + i;
             if (offerIdx < offers.size()) {
                 ShopOffer offer = offers.get(offerIdx);
-                inv.setItem(guiSlot, buildShopOfferDisplay(offer, en));
+                inv.setItem(guiSlot, buildShopOfferDisplay(offer, player, en));
             } else {
                 inv.setItem(guiSlot, null);
             }
@@ -398,13 +423,21 @@ public final class RpgGuiManager {
         player.openInventory(inv);
     }
 
-    private ItemStack buildShopOfferDisplay(ShopOffer offer, boolean en) {
+    private ItemStack buildShopOfferDisplay(ShopOffer offer, Player player, boolean en) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        int finalPrice = plugin.getPlayerDataManager().applyGuildShopDiscount(profile, offer.getPrice());
         ItemStack copy = offer.createRewardItem(en).clone();
         ItemMeta meta = copy.getItemMeta();
         if (meta != null) {
             List<Component> lore = meta.lore() != null ? new ArrayList<>(meta.lore()) : new ArrayList<>();
             lore.add(ColorUtil.toComponent(" "));
-            lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), offer.getPrice(), en)));
+            if (finalPrice < offer.getPrice()) {
+                int disc = profile.getGuildRank().getShopDiscountPercent();
+                lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), finalPrice, en)
+                        + " &a(-" + disc + "% " + profile.getGuildRank().getBadge() + "&a)"));
+            } else {
+                lore.add(ColorUtil.toComponent(formatPrice(offer.getCurrencyType(), offer.getPrice(), en)));
+            }
             lore.add(ColorUtil.toComponent(en ? "&a▸ Click to purchase!" : "&a▸ Bấm để mua ngay!"));
             meta.lore(lore);
             meta.getPersistentDataContainer().set(plugin.getKeys().shopOfferId, PersistentDataType.STRING, offer.getOfferId());
@@ -605,6 +638,247 @@ public final class RpgGuiManager {
                         )));
             }
         }
+        player.openInventory(inv);
+    }
+
+    // =========================================================================
+    // ADVENTURER'S GUILD GUIS (RECEPTION, BOARD, ACTIVE QUESTS)
+    // =========================================================================
+
+    public void openGuildReceptionGui(Player player) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        boolean en = profile.isEnglish();
+        plugin.getGuildManager().ensureDailyBoard(profile);
+
+        RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.GUILD_RECEPTION);
+        Inventory inv = Bukkit.createInventory(holder, 27,
+                ColorUtil.toComponent(en ? "&6&l🏰 ADVENTURER'S GUILD RECEPTION" : "&6&l🏰 QUẦY TIẾP TÂN HỘI MẠO HIỂM"));
+        holder.setInventory(inv);
+        fillBackground(inv, Material.GRAY_STAINED_GLASS_PANE);
+
+        GuildRank rank = profile.getGuildRank();
+
+        if (!profile.isGuildRegistered()) {
+            inv.setItem(10, createIcon(Material.EMERALD,
+                    en ? "&a&l🪪 Register Adventurer's Card" : "&a&l🪪 Đăng Ký Thẻ Mạo Hiểm Giả",
+                    List.of(
+                            en ? "&7Join the Adventurer's Guild for free!" : "&7Gia nhập Hội Mạo Hiểm Giả hoàn toàn miễn phí!",
+                            en ? "&7Starts at Rank &7[F] Novice" : "&7Bắt đầu từ Hạng &7[F] Tân Binh",
+                            en ? "&e▸ Click to register & receive Card!" : "&e▸ Bấm để đăng ký & nhận Thẻ ngay!"
+                    )));
+        } else {
+            inv.setItem(10, createIcon(rank.getCardMaterial(),
+                    en ? "&6&l🪪 Adventurer Profile " + rank.getBadge() : "&6&l🪪 Hồ Sơ Mạo Hiểm Giả " + rank.getBadge(),
+                    List.of(
+                            (en ? "&7Rank: " : "&7Cấp bậc: ") + rank.getFullDisplay(en),
+                            (en ? "&7Guild Fame: &e" : "&7Danh vọng: &e") + profile.getGuildFame()
+                                    + (rank.next() != null ? " / " + rank.getNextRankFame() : " (MAX)"),
+                            (en ? "&7Completed: &a" : "&7Đã hoàn thành: &a") + profile.getGuildQuestsCompleted(),
+                            (en ? "&7Max Active Quests: &b" : "&7Nhận tối đa cùng lúc: &b") + rank.getMaxActiveQuests(),
+                            (en ? "&7Shop Discount: &a-" : "&7Giảm giá Shop: &a-") + rank.getShopDiscountPercent() + "%",
+                            en ? "&e▸ Click to refresh / re-issue Card" : "&e▸ Bấm để cấp lại / cập nhật Thẻ"
+                    )));
+        }
+
+        inv.setItem(12, createIcon(Material.OAK_SIGN,
+                en ? "&e&l📜 Guild Quest Board (100+ Quests)" : "&e&l📜 Bảng Ủy Thác Hội (100+ Nhiệm Vụ)",
+                List.of(
+                        en ? "&7Browse 12 rotating world commissions" : "&7Xem 12 tờ ủy thác thế giới xoay tua",
+                        en ? "&7matched to your Adventurer Rank." : "&7phù hợp với cấp bậc Mạo Hiểm Giả của bạn.",
+                        (en ? "&7Next Auto-Refresh: &b" : "&7Tự làm mới sau: &b") + plugin.getGuildManager().getFormattedBoardRefresh(profile),
+                        en ? "&a▸ Click to open Quest Board" : "&a▸ Bấm để mở Bảng Ủy Thác"
+                )));
+
+        inv.setItem(14, createIcon(Material.WRITABLE_BOOK,
+                en ? "&b&l📋 Report / Active Commissions" : "&b&l📋 Báo Cáo & Nhiệm Vụ Đang Nhận",
+                List.of(
+                        (en ? "&7Active: &e" : "&7Đang nhận: &e") + profile.getActiveGuildQuests().size() + "/" + rank.getMaxActiveQuests(),
+                        en ? "&7Deliver items, report completed hunts," : "&7Giao nộp vật phẩm, báo cáo hoàn thành",
+                        en ? "&7or abandon unwanted quests." : "&7để lĩnh thưởng hoặc hủy bớt nhiệm vụ.",
+                        en ? "&a▸ Click to report & claim rewards" : "&a▸ Bấm để báo cáo & nhận thưởng"
+                )));
+
+        List<String> promoLore = new ArrayList<>();
+        if (rank.next() == null) {
+            promoLore.add(en ? "&6You are a Guild Legend [S]!" : "&6Bạn đã đạt đỉnh cao Huyền Thoại [S]!");
+        } else if (profile.getActivePromotionQuestId() != null) {
+            GuildQuest exam = plugin.getGuildManager().getQuestCatalog().getById(profile.getActivePromotionQuestId());
+            if (exam != null) {
+                int cur = exam.getType() == GuildQuestType.DELIVER_ITEM
+                        ? plugin.getGuildManager().countDeliveryItems(player, exam.getTargetKey())
+                        : profile.getPromotionProgress();
+                promoLore.add("&e" + exam.getName(en));
+                promoLore.add("&7" + exam.getDescription(en));
+                promoLore.add((en ? "&7Progress: &a" : "&7Tiến độ: &a") + cur + "/" + exam.getRequiredAmount());
+                promoLore.add(en ? "&6▸ Click to complete & ascend!" : "&6▸ Bấm để nộp bài thi & Thăng Hạng!");
+            }
+        } else {
+            promoLore.add((en ? "&7Next Rank: " : "&7Hạng kế tiếp: ") + rank.next().getFullDisplay(en));
+            promoLore.add((en ? "&7Fame Required: &e" : "&7Danh vọng cần: &e") + profile.getGuildFame() + "/" + rank.getNextRankFame());
+            if (profile.getGuildFame() >= rank.getNextRankFame()) {
+                promoLore.add(en ? "&a✔ Ready! Click to start Promotion Exam!" : "&a✔ Đủ điều kiện! Bấm để nhận Bài Thi!");
+            } else {
+                promoLore.add(en ? "&cComplete more commissions to earn Fame." : "&cHãy làm thêm ủy thác để tích Danh Vọng.");
+            }
+        }
+        inv.setItem(16, createIcon(Material.NETHER_STAR,
+                en ? "&6&l★ Rank Promotion Exam" : "&6&l★ Bài Thi Thăng Hạng",
+                promoLore));
+
+        inv.setItem(22, createIcon(Material.BOOK,
+                en ? "&d&l✦ Milestone Bonus Quests" : "&d&l✦ Nhiệm Vụ Cột Mốc Cổ Điển",
+                List.of(
+                        en ? "&7View classic starter milestone quests." : "&7Xem 2 nhiệm vụ cột mốc cơ bản.",
+                        en ? "&e▸ Click to open" : "&e▸ Bấm để mở"
+                )));
+
+        player.openInventory(inv);
+    }
+
+    public void openGuildBoardGui(Player player, int page) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        boolean en = profile.isEnglish();
+        plugin.getGuildManager().ensureDailyBoard(profile);
+
+        RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.GUILD_BOARD, null, page);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                ColorUtil.toComponent(en ? "&e&l📜 GUILD QUEST BOARD " + profile.getGuildRank().getBadge()
+                        : "&e&l📜 BẢNG ỦY THÁC HỘI " + profile.getGuildRank().getBadge()));
+        holder.setInventory(inv);
+        fillBackground(inv, Material.BLACK_STAINED_GLASS_PANE);
+
+        List<String> boardIds = profile.getBoardQuestIds();
+        int[] slots = {
+                10, 11, 12, 13, 14, 15, 16,
+                19, 20, 21, 22, 23, 24, 25,
+                28, 29, 30, 31, 32, 33, 34
+        };
+
+        for (int i = 0; i < Math.min(boardIds.size(), slots.length); i++) {
+            String qid = boardIds.get(i);
+            GuildQuest q = plugin.getGuildManager().getQuestCatalog().getById(qid);
+            if (q == null) continue;
+            boolean accepted = profile.getActiveGuildQuests().containsKey(qid);
+            GuildReward rew = plugin.getGuildManager().getRewardCatalog().getById(q.getRewardId());
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((en ? "&7Category: &b" : "&7Loại: &b") + q.getType().getLabel(en));
+            lore.add((en ? "&7Min Rank: " : "&7Yêu cầu Hạng: ") + q.getMinRank().getBadge());
+            lore.add("&f" + q.getDescription(en));
+            lore.add("&8&m-------------------------");
+            lore.add((en ? "&7Rewards: &e+" : "&7Thưởng: &e+") + q.getFameReward() + (en ? " Fame, +" : " Danh Vọng, +") + (int) q.getExpReward() + " EXP");
+            if (rew != null) lore.add((en ? "&7Item: " : "&7Vật phẩm: ") + rew.getLabel(en));
+            lore.add(" ");
+            lore.add(accepted
+                    ? (en ? "&a✔ Already Accepted (Check Active Quests)" : "&a✔ Đã nhận (Vào mục Đang Nhận để báo cáo)")
+                    : (en ? "&e▸ Click to accept this commission!" : "&e▸ Bấm để nhận ủy thác này!"));
+
+            ItemStack icon = createIcon(q.getIcon(), q.getMinRank().getBadge() + " &e" + q.getName(en), lore);
+            ItemMeta meta = icon.getItemMeta();
+            if (meta != null) {
+                meta.getPersistentDataContainer().set(plugin.getKeys().guildQuestId, PersistentDataType.STRING, q.getId());
+                icon.setItemMeta(meta);
+            }
+            inv.setItem(slots[i], icon);
+        }
+
+        inv.setItem(45, createIcon(Material.ARROW,
+                en ? "&e◀ Back to Reception" : "&e◀ Quay Lại Quầy Tiếp Tân",
+                List.of(en ? "&7Return to Guild Reception." : "&7Về Quầy Tiếp Tân Hội.")));
+
+        inv.setItem(48, createIcon(Material.WRITABLE_BOOK,
+                en ? "&b&l📋 Active Commissions (" + profile.getActiveGuildQuests().size() + "/" + profile.getGuildRank().getMaxActiveQuests() + ")"
+                        : "&b&l📋 Nhiệm Vụ Đang Nhận (" + profile.getActiveGuildQuests().size() + "/" + profile.getGuildRank().getMaxActiveQuests() + ")",
+                List.of(en ? "&e▸ Click to report or abandon" : "&e▸ Bấm để báo cáo hoặc hủy nhiệm vụ")));
+
+        int rerollCost = plugin.getConfig().getInt("guild.reroll-cost-silver", 2);
+        long todayKey = System.currentTimeMillis() / 86_400_000L;
+        boolean freeAvail = profile.getGuildRank().hasFreeDailyReroll() && profile.getFreeRerollDayKey() < todayKey;
+        inv.setItem(50, createIcon(Material.CLOCK,
+                en ? "&6&l🔄 Refresh Quest Board" : "&6&l🔄 Đổi Mới Bảng Ủy Thác",
+                List.of(
+                        (en ? "&7Auto-refresh in: &b" : "&7Tự làm mới sau: &b") + plugin.getGuildManager().getFormattedBoardRefresh(profile),
+                        freeAvail
+                                ? (en ? "&aFree daily refresh available (Rank A+)" : "&aMiễn phí 1 lượt hôm nay (Hạng A+)")
+                                : (en ? "&7Cost: &f" + rerollCost + " Silver Coins" : "&7Chi phí: &f" + rerollCost + " Hạt Bạc"),
+                        en ? "&e▸ Click to roll 12 new commissions!" : "&e▸ Bấm để đổi 12 nhiệm vụ mới!"
+                )));
+
+        inv.setItem(53, createBalanceIcon(player, en));
+        player.openInventory(inv);
+    }
+
+    public void openGuildActiveGui(Player player) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        boolean en = profile.isEnglish();
+
+        RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.GUILD_ACTIVE);
+        Inventory inv = Bukkit.createInventory(holder, 27,
+                ColorUtil.toComponent(en ? "&b&l📋 ACTIVE COMMISSIONS " + profile.getGuildRank().getBadge()
+                        : "&b&l📋 ỦY THÁC ĐANG NHẬN " + profile.getGuildRank().getBadge()));
+        holder.setInventory(inv);
+        fillBackground(inv, Material.GRAY_STAINED_GLASS_PANE);
+
+        int[] activeSlots = {10, 11, 12, 13, 14};
+        int idx = 0;
+        for (Map.Entry<String, Integer> entry : profile.getActiveGuildQuests().entrySet()) {
+            if (idx >= activeSlots.length) break;
+            GuildQuest q = plugin.getGuildManager().getQuestCatalog().getById(entry.getKey());
+            if (q == null) continue;
+            int cur = q.getType() == GuildQuestType.DELIVER_ITEM
+                    ? plugin.getGuildManager().countDeliveryItems(player, q.getTargetKey())
+                    : entry.getValue();
+            boolean ready = cur >= q.getRequiredAmount();
+            GuildReward rew = plugin.getGuildManager().getRewardCatalog().getById(q.getRewardId());
+
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add("&f" + q.getDescription(en));
+            lore.add((en ? "&7Progress: " : "&7Tiến độ: ") + (ready ? "&a&l" : "&e") + cur + "/" + q.getRequiredAmount());
+            lore.add((en ? "&7Rewards: &e+" : "&7Thưởng: &e+") + q.getFameReward() + (en ? " Fame, +" : " Danh Vọng, +") + (int) q.getExpReward() + " EXP");
+            if (rew != null) lore.add((en ? "&7Item: " : "&7Vật phẩm: ") + rew.getLabel(en));
+            lore.add("&8&m-------------------------");
+            lore.add(ready
+                    ? (en ? "&a&l▸ Left-Click to REPORT & CLAIM!" : "&a&l▸ Chuột Trái để BÁO CÁO & NHẬN THƯỞNG!")
+                    : (en ? "&7Left-Click: Check / Deliver items" : "&7Chuột Trái: Kiểm tra / Giao nộp vật phẩm"));
+            lore.add(en ? "&c▸ Shift-Click to ABANDON quest" : "&c▸ Shift + Click để HỦY nhiệm vụ");
+
+            ItemStack icon = createIcon(ready ? Material.LIME_CONCRETE : q.getIcon(),
+                    q.getMinRank().getBadge() + " &e" + q.getName(en), lore);
+            ItemMeta meta = icon.getItemMeta();
+            if (meta != null) {
+                meta.getPersistentDataContainer().set(plugin.getKeys().guildQuestId, PersistentDataType.STRING, q.getId());
+                icon.setItemMeta(meta);
+            }
+            inv.setItem(activeSlots[idx++], icon);
+        }
+
+        if (profile.getActivePromotionQuestId() != null) {
+            GuildQuest exam = plugin.getGuildManager().getQuestCatalog().getById(profile.getActivePromotionQuestId());
+            if (exam != null) {
+                int cur = exam.getType() == GuildQuestType.DELIVER_ITEM
+                        ? plugin.getGuildManager().countDeliveryItems(player, exam.getTargetKey())
+                        : profile.getPromotionProgress();
+                boolean ready = cur >= exam.getRequiredAmount();
+                inv.setItem(16, createIcon(Material.NETHER_STAR,
+                        "&6&l★ " + exam.getName(en),
+                        List.of(
+                                "&f" + exam.getDescription(en),
+                                (en ? "&7Progress: " : "&7Tiến độ: ") + (ready ? "&a&l" : "&e") + cur + "/" + exam.getRequiredAmount(),
+                                ready
+                                        ? (en ? "&a▸ Click to complete & ascend!" : "&a▸ Bấm để nộp bài thi & Thăng Hạng!")
+                                        : (en ? "&7Complete this exam to rank up." : "&7Hoàn thành để thăng bậc Hội.")
+                        )));
+            }
+        }
+
+        inv.setItem(21, createIcon(Material.ARROW,
+                en ? "&e◀ Back to Reception" : "&e◀ Về Quầy Tiếp Tân",
+                List.of(en ? "&7Return to Guild Reception." : "&7Quay lại Quầy Tiếp Tân Hội.")));
+        inv.setItem(23, createIcon(Material.OAK_SIGN,
+                en ? "&e&l📜 Open Quest Board" : "&e&l📜 Mở Bảng Ủy Thác",
+                List.of(en ? "&7Accept new world commissions." : "&7Nhận thêm nhiệm vụ thế giới.")));
+
         player.openInventory(inv);
     }
 }

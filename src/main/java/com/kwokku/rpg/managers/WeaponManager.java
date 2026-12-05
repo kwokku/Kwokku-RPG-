@@ -3,7 +3,11 @@ package com.kwokku.rpg.managers;
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.ElementalBowType;
 import com.kwokku.rpg.models.ItemRarity;
+import com.kwokku.rpg.models.GuildRank;
+import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.RingRelicType;
+import com.kwokku.rpg.models.StaffType;
+import org.bukkit.entity.Player;
 import com.kwokku.rpg.models.SpellBookType;
 import com.kwokku.rpg.models.SwordSkillBookType;
 import com.kwokku.rpg.utils.ColorUtil;
@@ -386,6 +390,171 @@ public final class WeaponManager {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    public ItemStack createElementalStaff(StaffType staffType, SpellBookType boundSpell, boolean english) {
+        ItemStack item = new ItemStack(staffType.getMaterial());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(staffType.getDisplayName(english)));
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((english ? "&7Rarity: " : "&7Phẩm chất: ") + staffType.getRarity().getDisplayName(english));
+            lore.add((english ? "&7Element: " : "&7Nguyên tố: ") + staffType.getElementLabel(english));
+            lore.add(String.format(english ? "&d✦ Magic Power Bonus: &f+%.0f%%" : "&d✦ Tăng Sát Thương Phép: &f+%.0f%%", staffType.getMagicDamageBonusPct()));
+            lore.add(String.format(english ? "&b✦ Mana Regen Bonus: &f+%.1f/s" : "&b✦ Hồi Mana Khi Cầm: &f+%.1f/s", staffType.getManaRegenBonus()));
+            if (boundSpell != null) {
+                lore.add((english ? "&6Bound Spell: " : "&6Phép đã ép: ") + boundSpell.getName(english));
+                lore.add("&7• " + boundSpell.getDescription(english));
+            } else {
+                lore.add(english ? "&a▸ Inscribe a Spellbook at &e/k nangcap" : "&a▸ Ép Sách Phép tại &e/k nangcap");
+            }
+            lore.add("&8&m-------------------------");
+            meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "STAFF");
+            pdc.set(plugin.getKeys().legacyGearType, PersistentDataType.STRING, "STAFF");
+            pdc.set(plugin.getKeys().rarity, PersistentDataType.STRING, staffType.getRarity().name());
+            pdc.set(plugin.getKeys().staffElementId, PersistentDataType.STRING, staffType.getId());
+            pdc.set(plugin.getKeys().legacyStaffId, PersistentDataType.STRING, staffType.getId());
+            if (boundSpell != null) {
+                pdc.set(plugin.getKeys().staffSpell, PersistentDataType.STRING, boundSpell.getId());
+                pdc.set(plugin.getKeys().legacyInscribedSpell, PersistentDataType.STRING, boundSpell.getId());
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public Optional<StaffType> getStaffType(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return Optional.empty();
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        String id = pdc.get(plugin.getKeys().staffElementId, PersistentDataType.STRING);
+        if (id == null) id = pdc.get(plugin.getKeys().legacyStaffId, PersistentDataType.STRING);
+        return StaffType.fromId(id);
+    }
+
+    public ItemStack createGuardianHelmet(boolean english) {
+        return createNamedRpgArmor(Material.DIAMOND_HELMET, ItemRarity.RARE, 2,
+                english ? "&b&l🛡 Guardian Helmet" : "&b&l🛡 Mũ Hộ Vệ Cổ Đại", english);
+    }
+
+    public ItemStack createGuardianChestplate(boolean english) {
+        return createNamedRpgArmor(Material.DIAMOND_CHESTPLATE, ItemRarity.EPIC, 3,
+                english ? "&b&l🛡 Guardian Chestplate" : "&b&l🛡 Giáp Ngực Hộ Vệ", english);
+    }
+
+    public ItemStack createGuardianLeggings(boolean english) {
+        return createNamedRpgArmor(Material.DIAMOND_LEGGINGS, ItemRarity.RARE, 2,
+                english ? "&b&l🛡 Guardian Leggings" : "&b&l🛡 Quần Giáp Hộ Vệ", english);
+    }
+
+    public ItemStack createSwiftBoots(boolean english) {
+        return createNamedRpgArmor(Material.IRON_BOOTS, ItemRarity.RARE, 2,
+                english ? "&a&l👟 Swift Gale Boots" : "&a&l👟 Giày Thần Tốc", english);
+    }
+
+    private ItemStack createNamedRpgArmor(Material mat, ItemRarity rarity, int enhance, String customName, boolean english) {
+        ItemStack armor = createRpgArmor(mat, rarity, enhance, english);
+        ItemMeta meta = armor.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(customName + " &e[+" + enhance + "]"));
+            armor.setItemMeta(meta);
+        }
+        return armor;
+    }
+
+    public ItemStack createThunderSword(boolean english) {
+        return createRpgSword(ItemRarity.EPIC, 3, english,
+                english ? "&e&l⚡ Thunderstrike Blade" : "&e&l⚡ Lôi Đình Kiếm",
+                SwordSkillBookType.THUNDER_DASH);
+    }
+
+    public ItemStack createBossSlayerSword(boolean english) {
+        return createRpgSword(ItemRarity.LEGENDARY, 4, english,
+                english ? "&6&l⚔ Boss Slayer Blade" : "&6&l⚔ Kiếm Săn Boss",
+                SwordSkillBookType.CRIMSON_SLASH);
+    }
+
+    public ItemStack createManaRegenRing(boolean english) {
+        ItemStack ring = createSpecificRing("MANA", ItemRarity.EPIC, english);
+        ItemMeta meta = ring.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? "&3&l💍 Ancient Mana Ring" : "&3&l💍 Nhẫn Hồi Mana Cổ Đại"));
+            ring.setItemMeta(meta);
+        }
+        return ring;
+    }
+
+    public ItemStack createFortuneTalisman(boolean english) {
+        ItemStack ring = createSpecificRing("LUCK", ItemRarity.LEGENDARY, english);
+        ItemMeta meta = ring.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(english ? "&e&l🍀 Fortune Talisman" : "&e&l🍀 Bùa May Mắn Cổ Xưa"));
+            ring.setItemMeta(meta);
+        }
+        return ring;
+    }
+
+    public ItemStack createGuildCard(Player player, PlayerProfile profile) {
+        boolean en = profile.isEnglish();
+        GuildRank rank = profile.getGuildRank();
+        ItemStack item = new ItemStack(rank.getCardMaterial());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(en
+                    ? "&6&l🪪 Adventurer's Card " + rank.getBadge()
+                    : "&6&l🪪 Thẻ Mạo Hiểm Giả " + rank.getBadge()));
+            List<String> lore = new ArrayList<>();
+            lore.add("&8&m-------------------------");
+            lore.add((en ? "&7Holder: &f" : "&7Chủ thẻ: &f") + player.getName());
+            lore.add((en ? "&7Rank: " : "&7Cấp bậc: ") + rank.getFullDisplay(en));
+            lore.add((en ? "&7Guild Fame: &e" : "&7Danh vọng Hội: &e") + profile.getGuildFame());
+            lore.add((en ? "&7Completed: &a" : "&7Đã hoàn thành: &a") + profile.getGuildQuestsCompleted());
+            lore.add((en ? "&7Shop Discount: &b-" : "&7Giảm giá Shop: &b-") + rank.getShopDiscountPercent() + "%");
+            lore.add("&8&m-------------------------");
+            lore.add(en ? "&e▸ Right-Click anywhere to inspect active quests!" : "&e▸ Chuột Phải bất cứ đâu để xem ủy thác đang nhận!");
+            meta.lore(ColorUtil.toLore(lore));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "GUILD_CARD");
+            pdc.set(plugin.getKeys().guildCardOwner, PersistentDataType.STRING, player.getUniqueId().toString());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public boolean isGuildCard(ItemStack item) {
+        return "GUILD_CARD".equals(getItemType(item));
+    }
+
+    public ItemStack createGuildCrate(GuildRank tierRank, int amount, boolean english) {
+        GuildRank r = tierRank == null ? GuildRank.F : tierRank;
+        ItemStack item = new ItemStack(Material.CHEST, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(ColorUtil.toComponent(r.getColor() + (english
+                    ? "🎁 Adventurer Guild Crate [" + r.getCode() + "]"
+                    : "🎁 Rương Thưởng Hội Mạo Hiểm [" + r.getCode() + "]")));
+            meta.lore(ColorUtil.toLore(List.of(
+                    "&8&m-------------------------",
+                    english ? "&7Right-Click to open for a random" : "&7Chuột Phải để mở nhận ngẫu nhiên",
+                    (english ? "&7Rank " : "&7phần thưởng bậc ") + r.getBadge() + (english ? " &7Guild reward!" : " &7từ kho Hội!"),
+                    "&8&m-------------------------"
+            )));
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(plugin.getKeys().itemType, PersistentDataType.STRING, "GUILD_CRATE");
+            pdc.set(plugin.getKeys().guildCrateTier, PersistentDataType.STRING, r.getCode());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public Optional<GuildRank> getGuildCrateTier(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return Optional.empty();
+        String code = item.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().guildCrateTier, PersistentDataType.STRING);
+        return code == null ? Optional.empty() : Optional.of(GuildRank.fromCode(code));
     }
 
     public ItemStack createRingRelic(RingRelicType relic, boolean english) {

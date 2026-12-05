@@ -153,6 +153,7 @@ public final class ElementalBowListener implements Listener {
 
         arrow.getPersistentDataContainer().set(plugin.getKeys().bowType, PersistentDataType.STRING, bow.getId());
         startArrowTrailTask(arrow, bow);
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "BOW_SKILL", 1);
 
         if (bow == ElementalBowType.WIND) {
             spawnBonusWindCharge(player);

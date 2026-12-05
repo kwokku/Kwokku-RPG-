@@ -1,5 +1,5 @@
 # ==========================================================
-# Cau hinh Plugin KwokkuRPG v2.7.1
+# Cau hinh Plugin KwokkuRPG v2.8.0
 # Ho tro ma mau & (vi du: &a, &e, &c, &6, &l...)
 # ==========================================================
 
@@ -89,3 +89,12 @@ bows:
   wild-bow-drop-chance: 0.015
   elite-bow-drop-chance: 0.06
   boss-bow-drop-chance: 0.25
+
+guild:
+  require-visit-hall: false
+  board-size: 12
+  board-refresh-hours: 24
+  reroll-cost-silver: 2
+  emergency-interval-seconds: 2700
+  emergency-min-radius: 60
+  emergency-max-radius: 180

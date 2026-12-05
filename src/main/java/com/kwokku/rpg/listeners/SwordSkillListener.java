@@ -78,6 +78,7 @@ public final class SwordSkillListener implements Listener {
         if (!plugin.getManaManager().consumeMana(player, manaCost)) {
             return;
         }
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "SWORD_SKILL", 1);
 
         int enhance = plugin.getWeaponManager().getEnhanceLevel(hand);
         double baseCd = plugin.getConfig().getDouble("weapon.initial-cooldown-seconds", 3.0)

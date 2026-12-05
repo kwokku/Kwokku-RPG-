@@ -8,6 +8,7 @@ import com.kwokku.rpg.listeners.DungeonListener;
 import com.kwokku.rpg.listeners.ElementalBowListener;
 import com.kwokku.rpg.listeners.EquipmentListener;
 import com.kwokku.rpg.listeners.GuiListener;
+import com.kwokku.rpg.listeners.GuildListener;
 import com.kwokku.rpg.listeners.MobSpawnListener;
 import com.kwokku.rpg.listeners.MovementListener;
 import com.kwokku.rpg.listeners.PlayerSessionListener;
@@ -16,6 +17,7 @@ import com.kwokku.rpg.listeners.SwordSkillListener;
 import com.kwokku.rpg.managers.CooldownManager;
 import com.kwokku.rpg.managers.CurrencyManager;
 import com.kwokku.rpg.managers.DungeonArenaManager;
+import com.kwokku.rpg.managers.GuildManager;
 import com.kwokku.rpg.managers.LootManager;
 import com.kwokku.rpg.managers.ManaManager;
 import com.kwokku.rpg.managers.MobManager;
@@ -45,9 +47,11 @@ public final class KwokkuRPG extends JavaPlugin {
     private DungeonArenaManager dungeonArenaManager;
     private PortalManager portalManager;
     private QuestManager questManager;
+    private GuildManager guildManager;
     private ScoreboardManager scoreboardManager;
     private RpgGuiManager guiManager;
     private ElementalBowListener elementalBowListener;
+    private GuildListener guildListener;
 
     @Override
     public void onEnable() {
@@ -65,42 +69,38 @@ public final class KwokkuRPG extends JavaPlugin {
         this.dungeonArenaManager = new DungeonArenaManager(this);
         this.portalManager = new PortalManager(this);
         this.questManager = new QuestManager(this);
+        this.guildManager = new GuildManager(this);
         this.scoreboardManager = new ScoreboardManager(this);
         this.guiManager = new RpgGuiManager(this);
         this.elementalBowListener = new ElementalBowListener(this);
+        this.guildListener = new GuildListener(this);
 
         registerCommands();
         registerListeners();
 
         this.manaManager.startManaTask();
         this.portalManager.startScheduler();
+        this.guildManager.startScheduler();
         this.scoreboardManager.startTask();
         this.playerDataManager.startAutoSaveTask();
         this.elementalBowListener.startScheduler();
+        this.guildListener.startExplorationTask();
 
-        getLogger().info("KwokkuRPG v2.7.1 da khoi dong thanh cong!");
+        getLogger().info("KwokkuRPG v2.8.0 (Adventurer's Guild: "
+                + guildManager.getQuestCatalog().totalSize() + " quests, "
+                + guildManager.getRewardCatalog().size() + " rewards) da khoi dong thanh cong!");
     }
 
     @Override
     public void onDisable() {
-        if (this.elementalBowListener != null) {
-            this.elementalBowListener.shutdown();
-        }
-        if (this.mobManager != null) {
-            this.mobManager.stopAllBossAi();
-        }
-        if (this.skillEffectEngine != null) {
-            this.skillEffectEngine.clearAllBossVisuals();
-        }
-        if (this.portalManager != null) {
-            this.portalManager.shutdown();
-        }
-        if (this.dungeonArenaManager != null) {
-            this.dungeonArenaManager.shutdown();
-        }
-        if (this.playerDataManager != null) {
-            this.playerDataManager.saveAll();
-        }
+        if (this.guildListener != null) this.guildListener.shutdown();
+        if (this.elementalBowListener != null) this.elementalBowListener.shutdown();
+        if (this.guildManager != null) this.guildManager.shutdown();
+        if (this.mobManager != null) this.mobManager.stopAllBossAi();
+        if (this.skillEffectEngine != null) this.skillEffectEngine.clearAllBossVisuals();
+        if (this.portalManager != null) this.portalManager.shutdown();
+        if (this.dungeonArenaManager != null) this.dungeonArenaManager.shutdown();
+        if (this.playerDataManager != null) this.playerDataManager.saveAll();
     }
 
     private void registerCommands() {
@@ -125,65 +125,23 @@ public final class KwokkuRPG extends JavaPlugin {
         pm.registerEvents(new EquipmentListener(this), this);
         pm.registerEvents(new MovementListener(this), this);
         pm.registerEvents(new GuiListener(this), this);
+        pm.registerEvents(this.guildListener, this);
     }
 
-    public String getPrefix() {
-        return getConfig().getString("prefix", "&8[&6&lRPG&8] ");
-    }
-
-    public ItemKeys getKeys() {
-        return keys;
-    }
-
-    public CooldownManager getCooldownManager() {
-        return cooldownManager;
-    }
-
-    public PlayerDataManager getPlayerDataManager() {
-        return playerDataManager;
-    }
-
-    public CurrencyManager getCurrencyManager() {
-        return currencyManager;
-    }
-
-    public ManaManager getManaManager() {
-        return manaManager;
-    }
-
-    public WeaponManager getWeaponManager() {
-        return weaponManager;
-    }
-
-    public LootManager getLootManager() {
-        return lootManager;
-    }
-
-    public SkillEffectEngine getSkillEffectEngine() {
-        return skillEffectEngine;
-    }
-
-    public MobManager getMobManager() {
-        return mobManager;
-    }
-
-    public DungeonArenaManager getDungeonArenaManager() {
-        return dungeonArenaManager;
-    }
-
-    public PortalManager getPortalManager() {
-        return portalManager;
-    }
-
-    public QuestManager getQuestManager() {
-        return questManager;
-    }
-
-    public ScoreboardManager getScoreboardManager() {
-        return scoreboardManager;
-    }
-
-    public RpgGuiManager getGuiManager() {
-        return guiManager;
-    }
+    public String getPrefix() { return getConfig().getString("prefix", "&8[&6&lRPG&8] "); }
+    public ItemKeys getKeys() { return keys; }
+    public CooldownManager getCooldownManager() { return cooldownManager; }
+    public PlayerDataManager getPlayerDataManager() { return playerDataManager; }
+    public CurrencyManager getCurrencyManager() { return currencyManager; }
+    public ManaManager getManaManager() { return manaManager; }
+    public WeaponManager getWeaponManager() { return weaponManager; }
+    public LootManager getLootManager() { return lootManager; }
+    public SkillEffectEngine getSkillEffectEngine() { return skillEffectEngine; }
+    public MobManager getMobManager() { return mobManager; }
+    public DungeonArenaManager getDungeonArenaManager() { return dungeonArenaManager; }
+    public PortalManager getPortalManager() { return portalManager; }
+    public QuestManager getQuestManager() { return questManager; }
+    public GuildManager getGuildManager() { return guildManager; }
+    public ScoreboardManager getScoreboardManager() { return scoreboardManager; }
+    public RpgGuiManager getGuiManager() { return guiManager; }
 }

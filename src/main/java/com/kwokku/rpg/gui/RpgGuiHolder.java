@@ -15,7 +15,10 @@ public final class RpgGuiHolder implements InventoryHolder {
         SHOP_EXCHANGE,
         SELL,
         QUEST,
-        RINGS
+        RINGS,
+        GUILD_RECEPTION,
+        GUILD_BOARD,
+        GUILD_ACTIVE
     }
 
     private final GuiType guiType;
@@ -33,24 +36,11 @@ public final class RpgGuiHolder implements InventoryHolder {
         this.page = Math.max(1, page);
     }
 
-    public GuiType getGuiType() {
-        return guiType;
-    }
-
-    public ShopCategory getShopCategory() {
-        return shopCategory;
-    }
-
-    public int getPage() {
-        return page;
-    }
-
-    public void setInventory(Inventory inventory) {
-        this.inventory = inventory;
-    }
+    public GuiType getGuiType() { return guiType; }
+    public ShopCategory getShopCategory() { return shopCategory; }
+    public int getPage() { return page; }
+    public void setInventory(Inventory inventory) { this.inventory = inventory; }
 
     @Override
-    public @NotNull Inventory getInventory() {
-        return inventory;
-    }
+    public @NotNull Inventory getInventory() { return inventory; }
 }

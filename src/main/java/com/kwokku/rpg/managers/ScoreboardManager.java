@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class ScoreboardManager {
 
-    private static final String[] ENTRIES = {"§1", "§2", "§3", "§4", "§5"};
+    private static final String[] ENTRIES = {"§1", "§2", "§3", "§4", "§5", "§6"};
 
     private final KwokkuRPG plugin;
     private final Map<UUID, Scoreboard> boards = new ConcurrentHashMap<>();
@@ -28,15 +28,11 @@ public final class ScoreboardManager {
 
     public void startTask() {
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                updateScoreboard(player);
-            }
+            for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
         }, 20L, 20L);
     }
 
-    public void removeBoard(UUID uuid) {
-        boards.remove(uuid);
-    }
+    public void removeBoard(UUID uuid) { boards.remove(uuid); }
 
     public void updateScoreboard(Player player) {
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
@@ -49,9 +45,7 @@ public final class ScoreboardManager {
             boards.put(player.getUniqueId(), board);
             obj = board.getObjective("kwokkurpg");
         }
-        if (obj != null) {
-            obj.displayName(ColorUtil.toComponent(en ? "&6&lPLAYER STATUS" : "&6&lTHÔNG TIN PLAYER"));
-        }
+        if (obj != null) obj.displayName(ColorUtil.toComponent(en ? "&6&lPLAYER STATUS" : "&6&lTHÔNG TIN PLAYER"));
 
         int maxLvl = plugin.getPlayerDataManager().getMaxLevel();
         double reqExp = plugin.getPlayerDataManager().getRequiredExp(profile.getLevel());
@@ -65,24 +59,25 @@ public final class ScoreboardManager {
                 ? (en ? "&aOPEN (/k tpgate)" : "&aĐANG MỞ (/k tpgate)")
                 : String.format("&e%02d:%02d", sec / 60, sec % 60);
 
+        String guildLine = profile.isGuildRegistered()
+                ? (en ? "&7• Guild: " : "&7• Hội: ") + profile.getGuildRank().getBadge() + " &e(" + profile.getGuildFame() + ")"
+                : (en ? "&7• Guild: &8/k guild" : "&7• Hội: &8Chưa ĐK (/k guild)");
+
         String[] lines = {
                 (en ? "&7• Level: &aLv." : "&7• Cấp độ: &aLv.") + profile.getLevel() + "/" + maxLvl,
                 (en ? "&7• EXP: &8[" : "&7• Kinh nghiệm: &8[") + bar + "&8] &f" + pct + "%",
                 (en ? "&7• Mana: &b" : "&7• Mana: &b") + (int) profile.getCurrentMana() + "/" + (int) maxMana,
                 (en ? "&7• Skill Points: &e" : "&7• Điểm kỹ năng: &e") + profile.getSkillPoints(),
+                guildLine,
                 (en ? "&7• Next Gate: " : "&7• Cổng tiếp theo: ") + gateTimer
         };
 
         for (int i = 0; i < ENTRIES.length; i++) {
             Team team = board.getTeam("line" + i);
-            if (team != null) {
-                team.prefix(ColorUtil.toComponent(lines[i]));
-            }
+            if (team != null) team.prefix(ColorUtil.toComponent(lines[i]));
         }
 
-        if (player.getScoreboard() != board) {
-            player.setScoreboard(board);
-        }
+        if (player.getScoreboard() != board) player.setScoreboard(board);
     }
 
     private Scoreboard createBoard(boolean en) {

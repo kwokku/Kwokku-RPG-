@@ -58,6 +58,7 @@ public final class MovementListener implements Listener {
         Vector dash = player.getLocation().getDirection().normalize().multiply(power);
         dash.setY(Math.max(0.35, Math.min(0.75, dash.getY() + 0.25)));
         player.setVelocity(dash);
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "DASH", 1);
         player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.5f);
         player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 12, 0.3, 0.1, 0.3, 0.05);
     }

@@ -180,6 +180,7 @@ public final class ConsumableListener implements Listener {
     }
 
     private void consumeOne(Player player, ItemStack hand) {
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "USE_FOOD", 1);
         if (hand.getAmount() <= 1) {
             player.getInventory().setItemInMainHand(null);
         } else {

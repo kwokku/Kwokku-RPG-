@@ -1,17 +1,16 @@
-# KwokkuRPG v2.7.1
+# KwokkuRPG v2.8.0 — Adventurer's Guild Edition
 
-Plugin RPG sinh tồn độc lập tối ưu cho Paper `1.21.1+` và địa hình `kwokkuTerra`.
+Plugin RPG sinh tồn isekai độc lập tối ưu cho Paper `1.21.1+` và địa hình `kwokkuTerra`.
 
-## Tính năng trong v2.7.1 (Khôi phục đầy đủ v2.6.0 + Giữ nguyên nâng cấp v2.7.0)
-- **Phó bản Leo 5 Tầng chuyên biệt (`kwokku_dungeon`)**:
-  - Thế giới rỗng riêng (`VoidChunkGenerator`) với 5 `TierTheme` độc bản (Rừng Rậm, Hầm Mộ Tử Linh, Núi Lửa Hắc Diện Thạch, Đỉnh Tuyết, Ngai Vàng Vực Thẳm).
-  - Bố cục chuẩn: Khu Đường Vào (`X=0..30`), Tường Hạt Năng Lượng chặn tại `X=30`, kích hoạt Boss tại `X=34`, Sàn Đấu Boss `50x50` (`X=32..82`) và Cổng Thăng Tầng tại `X=75` (hồi `+35% HP`, `+60% Mana` khi lên tầng).
-  - Cơ chế Boss đầy đủ: **3 Trụ Tinh Thể Obsidian** (giảm 90% sát thương Boss Tầng 3 cho tới khi đập vỡ hết 3 trụ), **Bão Tuyết Frost Wyrm**, **bắn xích kéo xuống khi đứng cao**, **BossBar + đồng hồ 15:00**, **Bảng Xếp Hạng Sát Thương MVP (+1 Hạt Vàng)** và **Thưởng Chinh Phục Tháp 5/5**.
-  - Bảo vệ phó bản 12 sự kiện (chặn phá/đặt block, xô nước/lava, lửa/nổ, tắt PvP, trả về an toàn khi chết/hồi sinh/thoát game).
-  - Kết hợp `SkillEffectEngine` v2.7.0 (Boss scale 1.5x–1.8x, cánh hạt, vòng phép, 4 kỹ năng toán học & Phase 2 Tầng 5).
-- **Quái tự nhiên RPG (`MobSpawnListener`)**: Cấp độ RPG, nhân máu và tự cập nhật thanh máu trên tên khi bị đánh/hồi máu.
-- **6 Cung Nguyên Tố gốc & hiệu ứng tụ lực**: Bào Tử (`SPORE`), Lửa (`FIRE`), Băng (`ICE`), Mộc Linh (`NATURE`), Thổ Địa (`EARTH`), Cuồng Phong (`WIND`) kèm vòng xoáy tụ lực, vệt tên và 6 chiêu AOE (khối lá/đất rơi tạm an toàn & `WindCharge`).
-- **4 Cổ Khí / Nhẫn Nội Tại (`RingRelicType`)**: Ngọc Bội Hộ Thân, Lông Vũ Thần Tốc, Nhẫn Hút Linh Hồn, Nhẫn Nguyên Tố hoạt động thực trong kho `/k nhan`.
-- **Thức ăn RPG, Thịt Thối Đột Biến & 3 Kiếm Boss đặc biệt**: Bánh Mì/Bít Tết/Táo Vàng/Súp Nấm hồi Máu + Mana, Thịt Thối Đột Biến và 3 thanh kiếm Boss (Huyết Nguyệt, Thần Sát, Chúa Tể Vực Thẳm).
-- **Shop 5 Danh Mục song ngữ, `/k lang` & `/k tpgate`**: Đầy đủ 5 cửa hàng, chuyển ngôn ngữ VI/EN linh hoạt và dịch chuyển an toàn tới gần Cánh Cổng (10s CD).
-- **Lưu trữ `data/player_stats.yml` & tương thích ngược v2.6.0**: Tự di chuyển `players.yml` cũ và đọc song song mã PDC vật phẩm cũ từ v2.6.0.
+## Tính năng mới nổi bật trong v2.8.0
+- **Hội Mạo Hiểm Giả (`Adventurer's Guild`)**:
+  - **7 Cấp bậc Mạo Hiểm Giả (F → S)**: F Tân binh, E Tập sự, D Chính thức, C Kỳ cựu, B Tinh anh, A Bậc thầy, S Huyền thoại — mỗi bậc mở khóa thêm ô nhận nhiệm vụ (2 → 5), giảm giá `/k shop` (3% → 15%), bảng ủy thác khó hơn và **Bài Thi Thăng Hạng** bắt buộc khi đủ Danh Vọng.
+  - **Thẻ Mạo Hiểm Giả**: Đăng ký tại Quầy Tiếp Tân hoặc `/k guild register` để nhận Thẻ (chuột phải bất cứ đâu để xem hạng, danh vọng và tiến độ ủy thác).
+  - **Hội Quán trong thế giới**: `/k guild spawn` dựng sẵn Hội Quán isekai kèm NPC Tiếp Tân và Bảng Ủy Thác; hoặc tự xây và gắn bằng `/k guild setreception`, `/k guild setboard`. Hỗ trợ công tắc `guild.require-visit-hall` trong `config.yml`.
+  - **108 Ủy Thác Thế Giới + 6 Bài Thi Thăng Hạng (114 nhiệm vụ)**: Săn quái dã ngoại, thu thập giao nộp, khai thác khoáng sản, thám hiểm địa hình & biome, nông nghiệp/câu cá/chăn nuôi, lò rèn RPG, thực chiến kỹ năng và ủy thác Cánh Cổng.
+  - **104 Phần Thưởng Riêng Biệt**: Tiền tệ, điểm kỹ năng, vũ khí/giáp RPG, 3 Pháp Trượng nguyên tố, 6 Cung nguyên tố, 3 Kiếm Boss, 8 trang bị đặc biệt 2.6.0, 4 Cổ Khí nội tại, sách phép/kiếm, sách phù phép hiếm, kho báu sinh tồn và 4 loại Rương Thưởng Hội (F/D/B/S).
+  - **Ủy Thác Khẩn Cấp Ngoài World**: Tự động triệu hồi Thủ Lĩnh Dã Ngoại định kỳ trên Overworld kèm lệnh `/k guild tpbounty` (admin có thể gọi ngay bằng `/k guild emergency`).
+- **Khôi phục trọn vẹn 100% di sản v2.6.0**:
+  - Đủ **3 Pháp Trượng Nguyên Tố** (`Pháp Trượng Hỏa Ngục`, `Pháp Trượng Băng Tinh`, `Pháp Trượng Sinh Mệnh`) cộng % sát thương phép và hồi Mana.
+  - Đủ **8 trang bị đặt tên riêng** (`Guardian Armor`, `Swift Boots`, `Thunder Sword`, `Mana Regen Ring`, `Fortune Talisman`, `Boss Slayer Sword`).
+  - Giữ trọn vẹn Phó Bản Leo 5 Tầng `kwokku_dungeon`, 3 Trụ Tinh Thể, 6 Cung Nguyên Tố, 4 Cổ Khí nội tại, `SkillEffectEngine`, Shop 5 danh mục song ngữ và lưu trữ `data/player_stats.yml`.

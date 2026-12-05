@@ -7,7 +7,9 @@ import com.kwokku.rpg.models.ItemRarity;
 import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.ShopCategory;
 import com.kwokku.rpg.models.ShopOffer;
+import com.kwokku.rpg.models.GuildQuestType;
 import com.kwokku.rpg.models.SpellBookType;
+import com.kwokku.rpg.models.StaffType;
 import com.kwokku.rpg.models.SwordSkillBookType;
 import com.kwokku.rpg.utils.ColorUtil;
 import org.bukkit.Bukkit;
@@ -102,6 +104,18 @@ public final class GuiListener implements Listener {
                 }
             }
             case RINGS -> handleRingClick(event, player, raw, clickedTop);
+            case GUILD_RECEPTION -> {
+                event.setCancelled(true);
+                if (clickedTop) handleGuildReceptionClick(player, raw);
+            }
+            case GUILD_BOARD -> {
+                event.setCancelled(true);
+                if (clickedTop) handleGuildBoardClick(player, top, raw);
+            }
+            case GUILD_ACTIVE -> {
+                event.setCancelled(true);
+                if (clickedTop) handleGuildActiveClick(event, player, top, raw);
+            }
         }
     }
 
@@ -341,9 +355,15 @@ public final class GuiListener implements Listener {
         if ("STAFF".equals(type1) && "SPELLBOOK".equals(type2)) {
             Optional<SpellBookType> book = plugin.getWeaponManager().getSpellBook(slot2);
             if (book.isPresent()) {
-                ItemRarity rarity = plugin.getWeaponManager().getRarity(slot1);
-                inv.setItem(10, plugin.getWeaponManager().createMagicStaff(rarity, book.get(), en));
+                Optional<StaffType> elemStaff = plugin.getWeaponManager().getStaffType(slot1);
+                if (elemStaff.isPresent()) {
+                    inv.setItem(10, plugin.getWeaponManager().createElementalStaff(elemStaff.get(), book.get(), en));
+                } else {
+                    ItemRarity rarity = plugin.getWeaponManager().getRarity(slot1);
+                    inv.setItem(10, plugin.getWeaponManager().createMagicStaff(rarity, book.get(), en));
+                }
                 decrementSlot(inv, 12);
+                plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "INFUSE", 1);
                 player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.3f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&aInfused " + book.get().getName(true) + " &aonto your Magic Staff!"
@@ -360,6 +380,7 @@ public final class GuiListener implements Listener {
                 int curLvl = plugin.getWeaponManager().getEnhanceLevel(slot1);
                 inv.setItem(10, plugin.getWeaponManager().createRpgSword(rarity, curLvl, en, null, skillBook.get()));
                 decrementSlot(inv, 12);
+                plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "INFUSE", 1);
                 player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.3f);
                 player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
                         ? "&aInfused " + skillBook.get().getName(true) + " &aonto your RPG Sword!"
@@ -378,6 +399,7 @@ public final class GuiListener implements Listener {
             }
             boolean hasCharm = slot3 != null && "PROTECT_CHARM".equals(plugin.getWeaponManager().getItemType(slot3));
             decrementSlot(inv, 12);
+            plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "ENHANCE", 1);
             if (hasCharm) {
                 decrementSlot(inv, 14);
             }
@@ -419,12 +441,15 @@ public final class GuiListener implements Listener {
     }
 
     private void buyItem(Player player, String currency, int cost, ItemStack reward, boolean en) {
-        if (!plugin.getCurrencyManager().takeCurrency(player, currency, cost)) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        int finalCost = plugin.getPlayerDataManager().applyGuildShopDiscount(profile, cost);
+        if (!plugin.getCurrencyManager().takeCurrency(player, currency, finalCost)) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cNot enough currency!" : "&cBạn không đủ tiền tệ để mua vật phẩm này!")));
             return;
         }
         giveOrDrop(player, reward);
+        plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "SHOP_BUY", 1);
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1.0f, 1.2f);
         player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&aPurchase successful!" : "&aMua vật phẩm thành công!")));
     }
@@ -534,5 +559,58 @@ public final class GuiListener implements Listener {
         for (ItemStack drop : leftover.values()) {
             player.getWorld().dropItemNaturally(player.getLocation(), drop);
         }
+    }
+
+    private void handleGuildReceptionClick(Player player, int slot) {
+        PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
+        switch (slot) {
+            case 10 -> {
+                if (!profile.isGuildRegistered()) plugin.getGuildManager().registerAdventurer(player);
+                else plugin.getGuildManager().reissueCard(player);
+                plugin.getGuiManager().openGuildReceptionGui(player);
+            }
+            case 12 -> plugin.getGuiManager().openGuildBoardGui(player, 1);
+            case 14 -> plugin.getGuiManager().openGuildActiveGui(player);
+            case 16 -> {
+                if (profile.getActivePromotionQuestId() != null) plugin.getGuildManager().claimPromotionExam(player);
+                else plugin.getGuildManager().startPromotionExam(player);
+                plugin.getGuiManager().openGuildReceptionGui(player);
+            }
+            case 22 -> plugin.getGuiManager().openQuestGui(player);
+        }
+    }
+
+    private void handleGuildBoardClick(Player player, Inventory top, int slot) {
+        if (slot == 45) { plugin.getGuiManager().openGuildReceptionGui(player); return; }
+        if (slot == 48) { plugin.getGuiManager().openGuildActiveGui(player); return; }
+        if (slot == 50) {
+            plugin.getGuildManager().rerollBoardForPlayer(player);
+            plugin.getGuiManager().openGuildBoardGui(player, 1);
+            return;
+        }
+        ItemStack clicked = top.getItem(slot);
+        if (clicked == null || !clicked.hasItemMeta()) return;
+        String questId = clicked.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().guildQuestId, PersistentDataType.STRING);
+        if (questId != null) {
+            plugin.getGuildManager().acceptQuest(player, questId);
+            plugin.getGuiManager().openGuildBoardGui(player, 1);
+        }
+    }
+
+    private void handleGuildActiveClick(InventoryClickEvent event, Player player, Inventory top, int slot) {
+        if (slot == 21) { plugin.getGuiManager().openGuildReceptionGui(player); return; }
+        if (slot == 23) { plugin.getGuiManager().openGuildBoardGui(player, 1); return; }
+        if (slot == 16) {
+            plugin.getGuildManager().claimPromotionExam(player);
+            plugin.getGuiManager().openGuildActiveGui(player);
+            return;
+        }
+        ItemStack clicked = top.getItem(slot);
+        if (clicked == null || !clicked.hasItemMeta()) return;
+        String questId = clicked.getItemMeta().getPersistentDataContainer().get(plugin.getKeys().guildQuestId, PersistentDataType.STRING);
+        if (questId == null) return;
+        if (event.isShiftClick()) plugin.getGuildManager().abandonQuest(player, questId);
+        else plugin.getGuildManager().claimQuest(player, questId);
+        plugin.getGuiManager().openGuildActiveGui(player);
     }
 }

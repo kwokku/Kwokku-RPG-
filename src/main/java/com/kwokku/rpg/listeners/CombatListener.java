@@ -2,6 +2,7 @@ package com.kwokku.rpg.listeners;
 
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.models.PlayerProfile;
+import com.kwokku.rpg.models.GuildQuestType;
 import com.kwokku.rpg.models.PortalTier;
 import com.kwokku.rpg.utils.ColorUtil;
 import com.kwokku.rpg.utils.CompatUtil;
@@ -94,6 +95,10 @@ public final class CombatListener implements Listener {
         Player killer = mob.getKiller();
         String role = plugin.getMobManager().getMobRole(mob);
 
+        if (plugin.getGuildManager().handleEmergencyBossDeath(mob, killer)) {
+            return;
+        }
+
         if ("BOSS".equals(role)) {
             plugin.getMobManager().stopBossAi(mob.getUniqueId());
             plugin.getSkillEffectEngine().detachBossVisuals(mob.getUniqueId());
@@ -114,6 +119,10 @@ public final class CombatListener implements Listener {
                 double exp = (base + tier.getDifficultyLevel() * perLvl) * mult;
                 plugin.getPlayerDataManager().addExp(killer, exp);
                 plugin.getLootManager().dropBossLoot(mob.getLocation(), tier, luck, en);
+                plugin.getGuildManager().onProgress(killer, GuildQuestType.GATE_COMBAT, "GATE_BOSS", 1);
+                if (tier == PortalTier.TIER_5) {
+                    plugin.getGuildManager().onProgress(killer, GuildQuestType.GATE_COMBAT, "TIER5_BOSS", 1);
+                }
             } else if ("ELITE".equals(role)) {
                 PortalTier tier = plugin.getMobManager().getMobTier(mob);
                 double base = plugin.getConfig().getDouble("leveling.portal-elite-exp-base", 18.0);
@@ -121,13 +130,21 @@ public final class CombatListener implements Listener {
                 plugin.getPlayerDataManager().addExp(killer, base + tier.getDifficultyLevel() * perLvl);
                 plugin.getLootManager().dropEliteLoot(mob.getLocation(), tier, luck, en);
                 profile.setMobKillQuestProgress(profile.getMobKillQuestProgress() + 1);
-            } else if (mob instanceof Monster) {
+                plugin.getGuildManager().onProgress(killer, GuildQuestType.GATE_COMBAT, "GATE_ELITE", 1);
+                plugin.getGuildManager().onProgress(killer, GuildQuestType.KILL_MOB, mob.getType().name(), 1);
+            } else if (mob instanceof Monster || mob.getType().name().equals("SLIME") || mob.getType().name().equals("MAGMA_CUBE") || mob.getType().name().equals("GHAST") || mob.getType().name().equals("PHANTOM") || mob.getType().name().equals("HOGLIN")) {
                 double minExp = plugin.getConfig().getDouble("leveling.wild-mob-exp-min", 0.1);
                 double maxExp = plugin.getConfig().getDouble("leveling.wild-mob-exp-max", 0.3);
                 double exp = ThreadLocalRandom.current().nextDouble(minExp, Math.max(minExp + 0.01, maxExp));
                 plugin.getPlayerDataManager().addExp(killer, exp);
                 plugin.getLootManager().dropWildLoot(mob.getLocation(), luck, en);
                 profile.setMobKillQuestProgress(profile.getMobKillQuestProgress() + 1);
+                plugin.getGuildManager().onProgress(killer, GuildQuestType.KILL_MOB, mob.getType().name(), 1);
+                plugin.getGuildManager().onProgress(killer, GuildQuestType.KILL_MOB, "ANY_WILD", 1);
+                Integer wildLv = mob.getPersistentDataContainer().get(plugin.getKeys().wildMobLevel, PersistentDataType.INTEGER);
+                if (wildLv != null && wildLv >= 8) {
+                    plugin.getGuildManager().onProgress(killer, GuildQuestType.SKILL_COMBAT, "HIGH_WILD", 1);
+                }
             }
         }
 

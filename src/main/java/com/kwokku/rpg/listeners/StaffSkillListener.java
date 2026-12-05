@@ -47,7 +47,8 @@ public final class StaffSkillListener implements Listener {
         double staffMultiplier = 1.0;
         if ("STAFF".equals(itemType)) {
             spellOpt = plugin.getWeaponManager().getStaffSpell(hand);
-            staffMultiplier = 1.25 * plugin.getWeaponManager().getRarity(hand).getStatMultiplier();
+            double elemBonus = 1.0 + (plugin.getPlayerDataManager().getHeldStaffMagicBonusPercent(player) / 100.0);
+            staffMultiplier = 1.25 * plugin.getWeaponManager().getRarity(hand).getStatMultiplier() * elemBonus;
         } else if ("SPELLBOOK".equals(itemType)) {
             spellOpt = plugin.getWeaponManager().getSpellBook(hand);
         } else {
@@ -80,6 +81,7 @@ public final class StaffSkillListener implements Listener {
         plugin.getCooldownManager().setCooldown(player.getUniqueId(), cdKey, Math.max(1.5, spell.getCooldownSeconds() * (1.0 - cdr)));
 
         double power = spell.getBasePower() * staffMultiplier * plugin.getPlayerDataManager().getSkillDamageMultiplier(profile);
+        plugin.getGuildManager().onProgress(player, com.kwokku.rpg.models.GuildQuestType.SKILL_COMBAT, "CAST_SPELL", 1);
         Location targetLoc = findLookTargetLocation(player, 24);
 
         switch (spell) {

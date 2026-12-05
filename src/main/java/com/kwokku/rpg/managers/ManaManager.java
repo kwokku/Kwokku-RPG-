@@ -28,7 +28,7 @@ public final class ManaManager {
                 }
                 PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
                 double maxMana = plugin.getPlayerDataManager().getMaxMana(profile);
-                double regen = plugin.getPlayerDataManager().getManaRegenPerSecond(profile) * 0.5;
+                double regen = (plugin.getPlayerDataManager().getManaRegenPerSecond(profile) + plugin.getPlayerDataManager().getHeldStaffManaRegenBonus(player)) * 0.5;
                 double drain = player.isSprinting() ? sprintDrainPerSec * 0.5 : 0.0;
 
                 double next = profile.getCurrentMana() + regen - drain;

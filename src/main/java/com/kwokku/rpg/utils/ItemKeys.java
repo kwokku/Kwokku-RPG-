@@ -15,6 +15,7 @@ public final class ItemKeys {
     public final NamespacedKey bowType;
     public final NamespacedKey spellBookType;
     public final NamespacedKey staffSpell;
+    public final NamespacedKey staffElementId;
     public final NamespacedKey swordSkillBookType;
     public final NamespacedKey swordSkill;
     public final NamespacedKey ringId;
@@ -25,7 +26,7 @@ public final class ItemKeys {
     public final NamespacedKey bossPhase;
     public final NamespacedKey shopOfferId;
 
-    // v2.6.0 legacy compatibility & restored mechanic keys
+    // v2.6.0 legacy compatibility & dungeon/world keys
     public final NamespacedKey legacyGearType;
     public final NamespacedKey legacyConsumableId;
     public final NamespacedKey legacyElementalBowId;
@@ -38,6 +39,13 @@ public final class ItemKeys {
     public final NamespacedKey wildMobLevel;
     public final NamespacedKey tempFallingBlock;
 
+    // v2.8.0 Adventurer Guild keys
+    public final NamespacedKey guildCardOwner;
+    public final NamespacedKey guildCrateTier;
+    public final NamespacedKey guildNpc;
+    public final NamespacedKey guildQuestId;
+    public final NamespacedKey emergencyBounty;
+
     public ItemKeys(KwokkuRPG plugin) {
         this.itemType = new NamespacedKey(plugin, "rpg_item_type");
         this.rarity = new NamespacedKey(plugin, "rpg_rarity");
@@ -49,6 +57,7 @@ public final class ItemKeys {
         this.bowType = new NamespacedKey(plugin, "rpg_bow_type");
         this.spellBookType = new NamespacedKey(plugin, "rpg_spellbook");
         this.staffSpell = new NamespacedKey(plugin, "rpg_staff_spell");
+        this.staffElementId = new NamespacedKey(plugin, "rpg_staff_element");
         this.swordSkillBookType = new NamespacedKey(plugin, "rpg_sword_skill_book");
         this.swordSkill = new NamespacedKey(plugin, "rpg_sword_skill");
         this.ringId = new NamespacedKey(plugin, "rpg_ring_id");
@@ -70,5 +79,11 @@ public final class ItemKeys {
         this.crystalPillar = new NamespacedKey(plugin, "rpg_crystal_pillar");
         this.wildMobLevel = new NamespacedKey(plugin, "rpg_wild_mob_level");
         this.tempFallingBlock = new NamespacedKey(plugin, "kwokku_temp_falling_block");
+
+        this.guildCardOwner = new NamespacedKey(plugin, "guild_card_owner");
+        this.guildCrateTier = new NamespacedKey(plugin, "guild_crate_tier");
+        this.guildNpc = new NamespacedKey(plugin, "guild_npc");
+        this.guildQuestId = new NamespacedKey(plugin, "guild_quest_id");
+        this.emergencyBounty = new NamespacedKey(plugin, "guild_emergency_bounty");
     }
 }

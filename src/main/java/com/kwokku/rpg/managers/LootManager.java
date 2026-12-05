@@ -5,6 +5,7 @@ import com.kwokku.rpg.models.ElementalBowType;
 import com.kwokku.rpg.models.ItemRarity;
 import com.kwokku.rpg.models.PortalTier;
 import com.kwokku.rpg.models.RingRelicType;
+import com.kwokku.rpg.models.StaffType;
 import com.kwokku.rpg.models.SpellBookType;
 import com.kwokku.rpg.models.SwordSkillBookType;
 import com.kwokku.rpg.utils.ColorUtil;
@@ -117,7 +118,7 @@ public final class LootManager {
 
     public ItemStack rollTierGear(PortalTier tier, ItemRarity rarity, boolean english) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
-        int roll = rng.nextInt(5);
+        int roll = rng.nextInt(7);
         return switch (roll) {
             case 0 -> plugin.getWeaponManager().createRpgSword(rarity, tier.getTierNumber(), english, null);
             case 1 -> plugin.getWeaponManager().createRing(rarity, english);
@@ -129,6 +130,20 @@ public final class LootManager {
                 SwordSkillBookType[] swordBooks = SwordSkillBookType.values();
                 yield plugin.getWeaponManager().createSwordSkillBook(swordBooks[rng.nextInt(swordBooks.length)], english);
             }
+            case 4 -> {
+                StaffType[] staffs = StaffType.values();
+                yield plugin.getWeaponManager().createElementalStaff(staffs[rng.nextInt(staffs.length)], null, english);
+            }
+            case 5 -> switch (rng.nextInt(8)) {
+                case 0 -> plugin.getWeaponManager().createGuardianHelmet(english);
+                case 1 -> plugin.getWeaponManager().createGuardianChestplate(english);
+                case 2 -> plugin.getWeaponManager().createGuardianLeggings(english);
+                case 3 -> plugin.getWeaponManager().createSwiftBoots(english);
+                case 4 -> plugin.getWeaponManager().createThunderSword(english);
+                case 5 -> plugin.getWeaponManager().createManaRegenRing(english);
+                case 6 -> plugin.getWeaponManager().createFortuneTalisman(english);
+                default -> plugin.getWeaponManager().createBossSlayerSword(english);
+            };
             default -> plugin.getWeaponManager().createMagicStaff(rarity, null, english);
         };
     }
