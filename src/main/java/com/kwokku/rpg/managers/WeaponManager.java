@@ -79,12 +79,9 @@ public final class WeaponManager {
             lore.add(" ");
             if (boundSkill != null) {
                 lore.add((english ? "&c&lSKILL 2 [Shift + Right-Click]: " : "&c&lCHIÊU 2 [Shift + Chuột Phải]: ") + boundSkill.getName(english));
-                lore.add(String.format(english ? "&7• Skill Damage: &d%.1f" : "&7• Sát thương chiêu: &d%.1f", skillDmg * 1.35));
+                lore.add(String.format(english ? "&7• Skill Damage: &d%.1f" : "&7• Sát thương chiêu: &d%.1f", skillDmg * boundSkill.getDamageMultiplier()));
                 lore.add(String.format(english ? "&7• Mana: &b%.0f &8| &7CD: &e%.1fs" : "&7• Mana: &b%.0f &8| &7Hồi chiêu: &e%.1fs", boundSkill.getManaCost(), boundSkill.getCooldownSeconds()));
                 lore.add("&7• " + boundSkill.getDescription(english));
-            } else {
-                lore.add(english ? "&c&lSKILL 2 [Shift + Right-Click]: &8Empty Slot" : "&c&lCHIÊU 2 [Shift + Chuột Phải]: &8Chưa ép Sách Kỹ Năng");
-                lore.add(english ? "&7• Infuse a Sword Skill Book at &b/k nangcap" : "&7• Ép Sách Kỹ Năng Kiếm tại &b/k nangcap");
             }
             lore.add(" ");
             lore.add(english ? "&d&lSPECIAL ATTRIBUTES" : "&d&lTHUỘC TÍNH ĐẶC BIỆT");
@@ -116,6 +113,12 @@ public final class WeaponManager {
             pdc.set(plugin.getKeys().enhanceLevel, PersistentDataType.INTEGER, enhanceLevel);
             pdc.set(plugin.getKeys().baseDamage, PersistentDataType.DOUBLE, baseDmg);
             pdc.set(plugin.getKeys().skillDamage, PersistentDataType.DOUBLE, skillDmg);
+            if (bonusHp > 0) {
+                pdc.set(plugin.getKeys().swordBonusHp, PersistentDataType.DOUBLE, (double) bonusHp);
+            }
+            if (bonusDmgPct > 0) {
+                pdc.set(plugin.getKeys().swordBonusDmgPct, PersistentDataType.DOUBLE, (double) bonusDmgPct);
+            }
             if (boundSkill != null) {
                 pdc.set(plugin.getKeys().swordSkill, PersistentDataType.STRING, boundSkill.getId());
             }
@@ -861,6 +864,40 @@ public final class WeaponManager {
             id = pdc.get(plugin.getKeys().legacyElementalBowId, PersistentDataType.STRING);
         }
         return ElementalBowType.fromId(id);
+    }
+
+    public double getSwordBonusHp(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return 0.0;
+        }
+        if (!"SWORD".equals(getItemType(item))) {
+            return 0.0;
+        }
+        Double stored = item.getItemMeta().getPersistentDataContainer()
+                .get(plugin.getKeys().swordBonusHp, PersistentDataType.DOUBLE);
+        if (stored != null) {
+            return Math.max(0.0, stored);
+        }
+        int enhance = getEnhanceLevel(item);
+        ItemRarity rarity = getRarity(item);
+        return Math.max(0, (rarity.getRank() - 1) * 2 + enhance);
+    }
+
+    public double getSwordBonusDmgPercent(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return 0.0;
+        }
+        if (!"SWORD".equals(getItemType(item))) {
+            return 0.0;
+        }
+        Double stored = item.getItemMeta().getPersistentDataContainer()
+                .get(plugin.getKeys().swordBonusDmgPct, PersistentDataType.DOUBLE);
+        if (stored != null) {
+            return Math.max(0.0, stored);
+        }
+        int enhance = getEnhanceLevel(item);
+        ItemRarity rarity = getRarity(item);
+        return Math.max(0, (rarity.getRank() - 1) * 6 + enhance * 3);
     }
 
     public boolean repairItem(ItemStack item) {

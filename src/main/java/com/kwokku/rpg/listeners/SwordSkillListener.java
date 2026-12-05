@@ -55,14 +55,24 @@ public final class SwordSkillListener implements Listener {
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
         boolean en = profile.isEnglish();
 
-        Optional<SwordSkillBookType> customSkill = "SWORD_SKILL_BOOK".equals(itemType)
-                ? plugin.getWeaponManager().getSwordSkillBook(hand)
-                : plugin.getWeaponManager().getSwordBoundSkill(hand);
-
-        if (customSkill.isPresent()) {
-            event.setCancelled(true);
-            castBoundSwordSkill(player, hand, profile, customSkill.get(), "SWORD".equals(itemType), en);
+        if ("SWORD_SKILL_BOOK".equals(itemType)) {
+            Optional<SwordSkillBookType> bookSkill = plugin.getWeaponManager().getSwordSkillBook(hand);
+            if (bookSkill.isPresent()) {
+                event.setCancelled(true);
+                castBoundSwordSkill(player, hand, profile, bookSkill.get(), false, en);
+            }
             return;
+        }
+
+        // On RPG Sword: Shift + Right-Click casts Skill 2 (infused Sword Skill Book);
+        // Normal Right-Click always casts Skill 1 (Sword Beam).
+        if (player.isSneaking()) {
+            Optional<SwordSkillBookType> boundSkill = plugin.getWeaponManager().getSwordBoundSkill(hand);
+            if (boundSkill.isPresent()) {
+                event.setCancelled(true);
+                castBoundSwordSkill(player, hand, profile, boundSkill.get(), true, en);
+                return;
+            }
         }
 
         // Default Sword Beam

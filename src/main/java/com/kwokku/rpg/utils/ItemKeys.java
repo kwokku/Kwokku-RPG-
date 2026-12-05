@@ -10,6 +10,8 @@ public final class ItemKeys {
     public final NamespacedKey enhanceLevel;
     public final NamespacedKey baseDamage;
     public final NamespacedKey skillDamage;
+    public final NamespacedKey swordBonusHp;
+    public final NamespacedKey swordBonusDmgPct;
     public final NamespacedKey currencyType;
     public final NamespacedKey consumableType;
     public final NamespacedKey bowType;
@@ -52,6 +54,8 @@ public final class ItemKeys {
         this.enhanceLevel = new NamespacedKey(plugin, "rpg_enhance_level");
         this.baseDamage = new NamespacedKey(plugin, "rpg_base_damage");
         this.skillDamage = new NamespacedKey(plugin, "rpg_skill_damage");
+        this.swordBonusHp = new NamespacedKey(plugin, "rpg_sword_bonus_hp");
+        this.swordBonusDmgPct = new NamespacedKey(plugin, "rpg_sword_bonus_dmg_pct");
         this.currencyType = new NamespacedKey(plugin, "rpg_currency");
         this.consumableType = new NamespacedKey(plugin, "rpg_consumable");
         this.bowType = new NamespacedKey(plugin, "rpg_bow_type");

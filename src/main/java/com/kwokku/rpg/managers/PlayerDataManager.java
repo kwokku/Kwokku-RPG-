@@ -458,7 +458,8 @@ public final class PlayerDataManager {
         PlayerProfile profile = getProfile(player);
         double healthPerStat = plugin.getConfig().getDouble("leveling.health-per-stat-level", 3.0);
         double ringHealth = getRingBonus(profile, "HEALTH");
-        double maxHealth = 20.0 + profile.getHealthLevel() * healthPerStat + ringHealth;
+        double swordHealth = plugin.getWeaponManager().getSwordBonusHp(player.getInventory().getItemInMainHand());
+        double maxHealth = 20.0 + profile.getHealthLevel() * healthPerStat + ringHealth + swordHealth;
         CompatUtil.setBaseAttribute(player, CompatUtil.maxHealthAttribute(), maxHealth);
         if (player.getHealth() > maxHealth) {
             player.setHealth(maxHealth);

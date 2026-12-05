@@ -52,6 +52,10 @@ public final class CombatListener implements Listener {
                     if (rpgBase != null && rpgBase > 0) {
                         damage = rpgBase;
                     }
+                    double swordBonusPct = plugin.getWeaponManager().getSwordBonusDmgPercent(hand);
+                    if (swordBonusPct > 0.0) {
+                        damage *= (1.0 + swordBonusPct / 100.0);
+                    }
                 }
             }
             damage *= plugin.getPlayerDataManager().getDamageMultiplier(profile, isBow);

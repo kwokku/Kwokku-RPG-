@@ -2,12 +2,13 @@ package com.kwokku.rpg.listeners;
 
 import com.kwokku.rpg.KwokkuRPG;
 import com.kwokku.rpg.gui.RpgGuiHolder;
+import com.kwokku.rpg.gui.RpgGuiManager;
 import com.kwokku.rpg.managers.CurrencyManager;
+import com.kwokku.rpg.models.GuildQuestType;
 import com.kwokku.rpg.models.ItemRarity;
 import com.kwokku.rpg.models.PlayerProfile;
 import com.kwokku.rpg.models.ShopCategory;
 import com.kwokku.rpg.models.ShopOffer;
-import com.kwokku.rpg.models.GuildQuestType;
 import com.kwokku.rpg.models.SpellBookType;
 import com.kwokku.rpg.models.StaffType;
 import com.kwokku.rpg.models.SwordSkillBookType;
@@ -18,8 +19,11 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -35,6 +39,52 @@ public final class GuiListener implements Listener {
         this.plugin = plugin;
     }
 
+    private boolean isEnhanceInputSlot(int raw) {
+        return raw == 10 || raw == 12 || raw == 14;
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+        Inventory top = event.getView().getTopInventory();
+        if (!(top.getHolder() instanceof RpgGuiHolder holder)) {
+            return;
+        }
+        int topSize = top.getSize();
+        boolean touchesTop = false;
+        for (int raw : event.getRawSlots()) {
+            if (raw >= 0 && raw < topSize) {
+                touchesTop = true;
+                break;
+            }
+        }
+        if (!touchesTop) {
+            return;
+        }
+
+        switch (holder.getGuiType()) {
+            case ENHANCE -> {
+                for (int raw : event.getRawSlots()) {
+                    if (raw >= 0 && raw < topSize && !isEnhanceInputSlot(raw)) {
+                        event.setCancelled(true);
+                        return;
+                    }
+                }
+            }
+            case SELL -> {
+                for (int raw : event.getRawSlots()) {
+                    if (raw >= 0 && raw < topSize && raw >= 18) {
+                        event.setCancelled(true);
+                        return;
+                    }
+                }
+            }
+            default -> event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) {
@@ -47,6 +97,8 @@ public final class GuiListener implements Listener {
 
         int raw = event.getRawSlot();
         boolean clickedTop = raw >= 0 && raw < top.getSize();
+        boolean collectOrDouble = event.getAction() == InventoryAction.COLLECT_TO_CURSOR
+                || event.getClick() == ClickType.DOUBLE_CLICK;
 
         switch (holder.getGuiType()) {
             case SKILL -> {
@@ -56,10 +108,25 @@ public final class GuiListener implements Listener {
                 }
             }
             case ENHANCE -> {
-                if (clickedTop && raw != 10 && raw != 12 && raw != 14) {
-                    event.setCancelled(true);
-                    if (raw == 16) {
-                        handleEnhanceOrInfuse(player, top);
+                if (clickedTop) {
+                    if (!isEnhanceInputSlot(raw)) {
+                        event.setCancelled(true);
+                        if (raw == 15) {
+                            handleEnhanceOrInfuse(player, top);
+                        } else if (raw == 16) {
+                            handleForgeRepair(player, top);
+                        } else if (raw == 22) {
+                            player.closeInventory();
+                        }
+                    } else if (collectOrDouble) {
+                        event.setCancelled(true);
+                    }
+                } else {
+                    if (collectOrDouble) {
+                        event.setCancelled(true);
+                    } else if (event.isShiftClick()) {
+                        event.setCancelled(true);
+                        handleEnhanceShiftInsert(event, top);
                     }
                 }
             }
@@ -82,13 +149,19 @@ public final class GuiListener implements Listener {
                 }
             }
             case SELL -> {
-                if (clickedTop && raw >= 18) {
-                    event.setCancelled(true);
-                    if (raw == 22) {
-                        handleSellAll(player, top);
-                    } else if (raw == 26) {
-                        plugin.getGuiManager().openShopMainGui(player);
+                if (clickedTop) {
+                    if (raw >= 18) {
+                        event.setCancelled(true);
+                        if (raw == 22) {
+                            handleSellAll(player, top);
+                        } else if (raw == 26) {
+                            plugin.getGuiManager().openShopMainGui(player);
+                        }
+                    } else if (collectOrDouble) {
+                        event.setCancelled(true);
                     }
+                } else if (collectOrDouble) {
+                    event.setCancelled(true);
                 }
             }
             case QUEST -> {
@@ -103,7 +176,7 @@ public final class GuiListener implements Listener {
                     }
                 }
             }
-            case RINGS -> handleRingClick(event, player, raw, clickedTop);
+            case RINGS -> handleRingClick(event, player, raw, clickedTop, collectOrDouble);
             case GUILD_RECEPTION -> {
                 event.setCancelled(true);
                 if (clickedTop) handleGuildReceptionClick(player, raw);
@@ -117,6 +190,63 @@ public final class GuiListener implements Listener {
                 if (clickedTop) handleGuildActiveClick(event, player, top, raw);
             }
         }
+    }
+
+    private void handleEnhanceShiftInsert(InventoryClickEvent event, Inventory top) {
+        ItemStack clicked = event.getCurrentItem();
+        if (clicked == null || clicked.getType().isAir()) {
+            return;
+        }
+        String type = plugin.getWeaponManager().getItemType(clicked);
+        int targetSlot = -1;
+        if ("SWORD".equals(type) || "ARMOR".equals(type) || "STAFF".equals(type)) {
+            if (isSlotEmpty(top, 10)) targetSlot = 10;
+        } else if ("ENHANCE_STONE".equals(type) || "SPELLBOOK".equals(type) || "SWORD_SKILL_BOOK".equals(type)) {
+            if (isSlotEmpty(top, 12)) targetSlot = 12;
+        } else if ("PROTECT_CHARM".equals(type)) {
+            if (isSlotEmpty(top, 14)) targetSlot = 14;
+        }
+        if (targetSlot == -1) {
+            if (isSlotEmpty(top, 10)) targetSlot = 10;
+            else if (isSlotEmpty(top, 12)) targetSlot = 12;
+            else if (isSlotEmpty(top, 14)) targetSlot = 14;
+        }
+        if (targetSlot != -1) {
+            top.setItem(targetSlot, clicked.clone());
+            event.setCurrentItem(null);
+        }
+    }
+
+    private boolean isSlotEmpty(Inventory inv, int slot) {
+        ItemStack it = inv.getItem(slot);
+        return it == null || it.getType().isAir();
+    }
+
+    private void handleForgeRepair(Player player, Inventory top) {
+        boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
+        ItemStack slot1 = top.getItem(10);
+        if (slot1 != null && !slot1.getType().isAir() && plugin.getWeaponManager().repairItem(slot1)) {
+            top.setItem(10, slot1);
+            plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "REPAIR", 1);
+            player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.2f);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&aRepaired the item placed in Slot 1!"
+                    : "&aĐã sửa chữa bền bỉ lại trang bị trong Ô 1!")));
+            return;
+        }
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand != null && !hand.getType().isAir() && plugin.getWeaponManager().repairItem(hand)) {
+            plugin.getGuildManager().onProgress(player, GuildQuestType.FORGE_ACTION, "REPAIR", 1);
+            player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.2f);
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                    ? "&aRepaired the item in your hand!"
+                    : "&aĐã sửa chữa bền bỉ lại trang bị đang cầm trên tay!")));
+            return;
+        }
+        player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+        player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&ePlace a damaged item in Slot 1 (or hold it in hand) to repair!"
+                : "&eHãy đặt trang bị bị hao mòn vào Ô 1 (hoặc cầm trên tay) để sửa!")));
     }
 
     @EventHandler
@@ -140,20 +270,7 @@ public final class GuiListener implements Listener {
                 }
             }
             case RINGS -> {
-                PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
-                int unlocked = profile.getUnlockedRingSlots();
-                for (int i = 0; i < unlocked; i++) {
-                    ItemStack item = top.getItem(9 + i);
-                    if (item != null && !item.getType().isAir() && "RING".equals(plugin.getWeaponManager().getItemType(item))) {
-                        profile.setRingItem(i, item);
-                    } else {
-                        profile.setRingItem(i, null);
-                        if (item != null && !item.getType().isAir()) {
-                            giveOrDrop(player, item);
-                        }
-                    }
-                }
-                plugin.getPlayerDataManager().saveProfile(profile);
+                // Rings are saved atomically on every click; just refresh attributes cleanly without sweeping UI icons.
                 plugin.getPlayerDataManager().applyPlayerAttributes(player);
             }
             default -> {
@@ -284,6 +401,15 @@ public final class GuiListener implements Listener {
     }
 
     private void handleSkillClick(Player player, int slot) {
+        if (slot == 26) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+            player.closeInventory();
+            return;
+        }
+        if (slot != 1 && slot != 10 && slot != 19 && slot != 20 && slot != 13) {
+            return;
+        }
+
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
         boolean en = profile.isEnglish();
         int maxStat = plugin.getPlayerDataManager().getMaxStatLevel();
@@ -295,31 +421,31 @@ public final class GuiListener implements Listener {
 
         boolean upgraded = false;
         switch (slot) {
-            case 10 -> {
+            case 1 -> {
                 if (profile.getHealthLevel() < maxStat) {
                     profile.setHealthLevel(profile.getHealthLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 11 -> {
+            case 10 -> {
                 if (profile.getDefenseLevel() < maxStat) {
                     profile.setDefenseLevel(profile.getDefenseLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 13 -> {
+            case 19 -> {
                 if (profile.getSwordLevel() < maxStat) {
                     profile.setSwordLevel(profile.getSwordLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 15 -> {
+            case 20 -> {
                 if (profile.getBowLevel() < maxStat) {
                     profile.setBowLevel(profile.getBowLevel() + 1);
                     upgraded = true;
                 }
             }
-            case 16 -> {
+            case 13 -> {
                 if (profile.getLuckLevel() < maxStat) {
                     profile.setLuckLevel(profile.getLuckLevel() + 1);
                     upgraded = true;
@@ -347,7 +473,7 @@ public final class GuiListener implements Listener {
         ItemStack slot2 = inv.getItem(12);
         ItemStack slot3 = inv.getItem(14);
         if (slot1 == null || slot2 == null) {
-            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cPlace target gear and material first!" : "&cHãy đặt trang bị và nguyên liệu vào ô 1 & ô 2 trước!")));
+            player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en ? "&cPlace target gear and material first!" : "&cHãy đặt trang bị và nguyên liệu vào Ô 1 & Ô 2 trước!")));
             return;
         }
 
@@ -440,7 +566,13 @@ public final class GuiListener implements Listener {
                 Bukkit.broadcast(ColorUtil.toComponent(plugin.getPrefix() + "&c💥 &e" + player.getName()
                         + " &cđã làm vỡ nát trang bị khi cường hóa lên &6[+" + (curLvl + 1) + "]!"));
             }
+            return;
         }
+
+        player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+        player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                ? "&cInvalid combination! Put RPG Gear in Slot 1 and Stone/Book in Slot 2."
+                : "&cKết hợp không hợp lệ! Đặt Trang bị RPG ở Ô 1 và Đá Cường Hóa hoặc Sách ở Ô 2.")));
     }
 
     private boolean buyItemExact(Player player, String currency, int finalCost, ItemStack reward, boolean en) {
@@ -510,34 +642,142 @@ public final class GuiListener implements Listener {
                 : "&aĐã bán đồ thu về &f" + silverEarned + " Hạt Bạc &avà &c" + copperEarned + " Hạt Đồng!")));
     }
 
-    private void handleRingClick(InventoryClickEvent event, Player player, int raw, boolean clickedTop) {
-        if (!clickedTop) {
-            return;
+    private int findRingIndexByGuiSlot(int rawSlot) {
+        for (int i = 0; i < RpgGuiManager.RING_GUI_SLOTS.length; i++) {
+            if (RpgGuiManager.RING_GUI_SLOTS[i] == rawSlot) {
+                return i;
+            }
         }
+        return -1;
+    }
+
+    private void handleRingClick(InventoryClickEvent event, Player player, int raw, boolean clickedTop, boolean collectOrDouble) {
         PlayerProfile profile = plugin.getPlayerDataManager().getProfile(player);
         boolean en = profile.isEnglish();
-        if (raw < 9 || raw >= 18) {
-            event.setCancelled(true);
+        int unlocked = Math.min(RpgGuiManager.RING_GUI_SLOTS.length, profile.getUnlockedRingSlots());
+
+        // Clicking bottom inventory: allow normal pickup/move on cursor, handle Shift-Click quick-equip, block double-click steal
+        if (!clickedTop) {
+            if (collectOrDouble) {
+                event.setCancelled(true);
+                return;
+            }
+            if (event.isShiftClick()) {
+                event.setCancelled(true);
+                ItemStack clicked = event.getCurrentItem();
+                if (clicked == null || clicked.getType().isAir() || !"RING".equals(plugin.getWeaponManager().getItemType(clicked))) {
+                    return;
+                }
+                int freeIdx = -1;
+                for (int i = 0; i < unlocked; i++) {
+                    if (profile.getRingItems().get(i) == null) {
+                        freeIdx = i;
+                        break;
+                    }
+                }
+                if (freeIdx == -1) {
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                            ? "&eAll unlocked Ring & Relic slots are full!"
+                            : "&eTất cả ô Nhẫn & Cổ Khí đã mở đều đang đầy!")));
+                    return;
+                }
+                ItemStack single = clicked.clone();
+                single.setAmount(1);
+                if (clicked.getAmount() <= 1) {
+                    event.setCurrentItem(null);
+                } else {
+                    clicked.setAmount(clicked.getAmount() - 1);
+                }
+                profile.setRingItem(freeIdx, single);
+                plugin.getPlayerDataManager().saveProfile(profile);
+                plugin.getPlayerDataManager().applyPlayerAttributes(player);
+                player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9f, 1.3f);
+                plugin.getGuiManager().openRingVaultGui(player);
+            }
             return;
         }
-        int ringSlot = raw - 9;
-        if (ringSlot >= profile.getUnlockedRingSlots()) {
-            event.setCancelled(true);
-            if (ringSlot == profile.getUnlockedRingSlots()) {
+
+        // Top inventory is 100% click-managed (impossible to dupe placeholder blocks or lose items)
+        event.setCancelled(true);
+
+        if (raw == 25) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+            player.closeInventory();
+            return;
+        }
+
+        int ringIdx = findRingIndexByGuiSlot(raw);
+        if (ringIdx == -1) {
+            return;
+        }
+
+        // Locked slot -> attempt unlock
+        if (ringIdx >= unlocked) {
+            if (ringIdx == unlocked) {
                 if (plugin.getCurrencyManager().takeCurrency(player, CurrencyManager.GOLD, 2)) {
-                    profile.setUnlockedRingSlots(profile.getUnlockedRingSlots() + 1);
+                    profile.setUnlockedRingSlots(unlocked + 1);
                     plugin.getPlayerDataManager().saveProfile(profile);
                     player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.3f);
                     player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                            ? "&aUnlocked Ring Slot #" + profile.getUnlockedRingSlots() + " permanently!"
-                            : "&aĐã mở khóa vĩnh viễn Ô Nhẫn #" + profile.getUnlockedRingSlots() + "!")));
+                            ? "&aUnlocked Ring/Relic Slot #" + (unlocked + 1) + " permanently!"
+                            : "&aĐã mở khóa vĩnh viễn Ô Nhẫn/Cổ Khí #" + (unlocked + 1) + "!")));
                     plugin.getGuiManager().openRingVaultGui(player);
                 } else {
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                     player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
-                            ? "&cYou need 2 Gold Coins to unlock the next Ring Slot!"
-                            : "&cBạn cần 2 Hạt Vàng để mở khóa Ô Nhẫn tiếp theo!")));
+                            ? "&cYou need 2 Gold Coins to unlock the next slot!"
+                            : "&cBạn cần 2 Hạt Vàng để mở khóa ô tiếp theo!")));
+                }
+            } else {
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                        ? "&ePlease unlock slot #" + (unlocked + 1) + " first!"
+                        : "&eHãy mở khóa ô #" + (unlocked + 1) + " trước!")));
+            }
+            return;
+        }
+
+        // Unlocked slot -> equip / swap / unequip
+        ItemStack cursor = event.getCursor();
+        ItemStack existing = profile.getRingItems().get(ringIdx);
+        boolean hasCursor = cursor != null && !cursor.getType().isAir();
+
+        if (hasCursor) {
+            if (!"RING".equals(plugin.getWeaponManager().getItemType(cursor))) {
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                player.sendMessage(ColorUtil.toComponent(plugin.getPrefix() + (en
+                        ? "&cOnly Rings & Ancient Relics can be equipped here!"
+                        : "&cChỉ có thể trang bị Nhẫn hoặc Cổ Khí vào ô này!")));
+                return;
+            }
+            ItemStack toEquip = cursor.clone();
+            toEquip.setAmount(1);
+            if (cursor.getAmount() <= 1) {
+                event.getView().setCursor(existing != null ? existing.clone() : null);
+            } else {
+                cursor.setAmount(cursor.getAmount() - 1);
+                event.getView().setCursor(cursor);
+                if (existing != null && !existing.getType().isAir()) {
+                    giveOrDrop(player, existing.clone());
                 }
             }
+            profile.setRingItem(ringIdx, toEquip);
+            plugin.getPlayerDataManager().saveProfile(profile);
+            plugin.getPlayerDataManager().applyPlayerAttributes(player);
+            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9f, 1.3f);
+            plugin.getGuiManager().openRingVaultGui(player);
+        } else if (existing != null && !existing.getType().isAir()) {
+            profile.setRingItem(ringIdx, null);
+            if (event.isShiftClick()) {
+                giveOrDrop(player, existing.clone());
+            } else {
+                event.getView().setCursor(existing.clone());
+            }
+            plugin.getPlayerDataManager().saveProfile(profile);
+            plugin.getPlayerDataManager().applyPlayerAttributes(player);
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+            plugin.getGuiManager().openRingVaultGui(player);
         }
     }
 

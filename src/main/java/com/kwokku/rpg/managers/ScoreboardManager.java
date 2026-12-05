@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class ScoreboardManager {
 
-    private static final String[] ENTRIES = {"§1", "§2", "§3", "§4", "§5", "§6"};
+    private static final String[] ENTRIES = {"§1", "§2", "§3", "§4", "§5"};
 
     private final KwokkuRPG plugin;
     private final Map<UUID, Scoreboard> boards = new ConcurrentHashMap<>();
@@ -59,16 +59,11 @@ public final class ScoreboardManager {
                 ? (en ? "&aOPEN (/k tpgate)" : "&aĐANG MỞ (/k tpgate)")
                 : String.format("&e%02d:%02d", sec / 60, sec % 60);
 
-        String guildLine = profile.isGuildRegistered()
-                ? (en ? "&7• Guild: " : "&7• Hội: ") + profile.getGuildRank().getBadge() + " &e(" + profile.getGuildFame() + ")"
-                : (en ? "&7• Guild: &8/k guild" : "&7• Hội: &8Chưa ĐK (/k guild)");
-
         String[] lines = {
                 (en ? "&7• Level: &aLv." : "&7• Cấp độ: &aLv.") + profile.getLevel() + "/" + maxLvl,
                 (en ? "&7• EXP: &8[" : "&7• Kinh nghiệm: &8[") + bar + "&8] &f" + pct + "%",
                 (en ? "&7• Mana: &b" : "&7• Mana: &b") + (int) profile.getCurrentMana() + "/" + (int) maxMana,
                 (en ? "&7• Skill Points: &e" : "&7• Điểm kỹ năng: &e") + profile.getSkillPoints(),
-                guildLine,
                 (en ? "&7• Next Gate: " : "&7• Cổng tiếp theo: ") + gateTimer
         };
 

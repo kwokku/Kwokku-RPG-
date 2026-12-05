@@ -35,6 +35,9 @@ import java.util.Map;
 
 public final class RpgGuiManager {
 
+    // Shared slot mapping for /k nhan: indices 0..3 = Rings (slots 10-13), indices 4..6 = Relics (slots 19-21)
+    public static final int[] RING_GUI_SLOTS = {10, 11, 12, 13, 19, 20, 21};
+
     private static final int[] CATEGORY_ITEM_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
             19, 20, 21, 22, 23, 24, 25,
@@ -550,75 +553,116 @@ public final class RpgGuiManager {
 
         RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.SKILL);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                ColorUtil.toComponent(en ? "&6&l⚡ SKILL STATS (Points: " + profile.getSkillPoints() + ")" : "&6&l⚡ NÂNG CHỈ SỐ (Điểm: " + profile.getSkillPoints() + ")"));
+                ColorUtil.toComponent(en ? "&6&lSKILL STATS UPGRADE (STATS)" : "&6&lBẢNG NÂNG CẤP CHỈ SỐ (STATS)"));
         holder.setInventory(inv);
-        fillBackground(inv, Material.GRAY_STAINED_GLASS_PANE);
 
-        inv.setItem(10, createIcon(Material.GOLDEN_APPLE,
-                en ? "&c&l❤ Vitality (Health)" : "&c&l❤ Thể Lực (Máu Tối Đa)",
+        inv.setItem(1, createIcon(Material.STONE_AXE,
+                en ? "&e&l🪓 Vitality & Gathering (Points: " + profile.getSkillPoints() + ")" : "&e&l🪓 Thể Lực & Sinh Tồn (Điểm: " + profile.getSkillPoints() + ")",
                 List.of(
                         (en ? "&7Current: &e" : "&7Hiện tại: &e") + profile.getHealthLevel() + "/" + maxStat,
                         en ? "&7Effect: &a+3 Max HP / level" : "&7Hiệu ứng: &a+3 Máu tối đa / cấp",
                         en ? "&e▸ Click to upgrade (1 Skill Point)" : "&e▸ Bấm để nâng cấp (1 Điểm Kỹ Năng)"
                 )));
-        inv.setItem(11, createIcon(Material.SHIELD,
+        inv.setItem(10, createIcon(Material.SHIELD,
                 en ? "&9&l🛡 Defense (Mitigation)" : "&9&l🛡 Phòng Thủ (Giảm Sát Thương)",
                 List.of(
                         (en ? "&7Current: &e" : "&7Hiện tại: &e") + profile.getDefenseLevel() + "/" + maxStat,
                         en ? "&7Effect: &a+1.2% Damage Reduction / level" : "&7Hiệu ứng: &a+1.2% Giảm sát thương / cấp",
                         en ? "&e▸ Click to upgrade (1 Skill Point)" : "&e▸ Bấm để nâng cấp (1 Điểm Kỹ Năng)"
                 )));
-        inv.setItem(13, createIcon(Material.DIAMOND_SWORD,
+        inv.setItem(19, createIcon(Material.DIAMOND_SWORD,
                 en ? "&6&l⚔ Sword & Melee Mastery" : "&6&l⚔ Kiếm Thuật & Cận Chiến",
                 List.of(
                         (en ? "&7Current: &e" : "&7Hiện tại: &e") + profile.getSwordLevel() + "/" + maxStat,
                         en ? "&7Effect: &a+3% Melee, +3.5% Skill DMG, -1.5% CD" : "&7Hiệu ứng: &a+3% Cận chiến, +3.5% Sát thương chiêu, -1.5% CD",
                         en ? "&e▸ Click to upgrade (1 Skill Point)" : "&e▸ Bấm để nâng cấp (1 Điểm Kỹ Năng)"
                 )));
-        inv.setItem(15, createIcon(Material.BOW,
+        inv.setItem(20, createIcon(Material.BOW,
                 en ? "&b&l🏹 Archery & Bow Mastery" : "&b&l🏹 Xạ Thủ & Cung Nguyên Tố",
                 List.of(
                         (en ? "&7Current: &e" : "&7Hiện tại: &e") + profile.getBowLevel() + "/" + maxStat,
                         en ? "&7Effect: &a+3.5% Bow DMG, -1.5% CD / level" : "&7Hiệu ứng: &a+3.5% Sát thương Cung, -1.5% CD / cấp",
                         en ? "&e▸ Click to upgrade (1 Skill Point)" : "&e▸ Bấm để nâng cấp (1 Điểm Kỹ Năng)"
                 )));
-        inv.setItem(16, createIcon(Material.EMERALD,
-                en ? "&a&l🍀 Luck & Drop Rate" : "&a&l🍀 May Mắn & Rơi Đồ Hiếm",
+        inv.setItem(18, createIcon(Material.EXPERIENCE_BOTTLE,
+                en ? "&a&l✨ EXP & Mastery Progress" : "&a&l✨ Tiến Độ Kinh Nghiệm",
+                List.of(
+                        (en ? "&7Level: &aLv." : "&7Cấp độ: &aLv.") + profile.getLevel(),
+                        (en ? "&7Skill Points: &e" : "&7Điểm kỹ năng: &e") + profile.getSkillPoints()
+                )));
+        inv.setItem(13, createIcon(Material.NETHER_STAR,
+                en ? "&d&l🍀 Luck & Drop Rate" : "&d&l🍀 May Mắn & Rơi Đồ Hiếm",
                 List.of(
                         (en ? "&7Current: &e" : "&7Hiện tại: &e") + profile.getLuckLevel() + "/" + maxStat,
                         en ? "&7Effect: &a+2% Rare Loot Chance / level" : "&7Hiệu ứng: &a+2% Tỷ lệ rơi đồ hiếm / cấp",
                         en ? "&e▸ Click to upgrade (1 Skill Point)" : "&e▸ Bấm để nâng cấp (1 Điểm Kỹ Năng)"
                 )));
 
+        int totalUpgraded = profile.getHealthLevel() + profile.getDefenseLevel()
+                + profile.getSwordLevel() + profile.getBowLevel() + profile.getLuckLevel();
+        int totalCap = maxStat * 5;
+        int[] pinkCol = {6, 15, 24};
+        for (int pSlot : pinkCol) {
+            inv.setItem(pSlot, createIcon(Material.PINK_TERRACOTTA,
+                    (en ? "&dProgress: &f" : "&dTiến độ: &f") + totalUpgraded + "/" + totalCap,
+                    List.of(en ? "&7Total stat levels upgraded." : "&7Tổng cấp chỉ số đã nâng.")));
+        }
+        inv.setItem(26, createIcon(Material.BARRIER,
+                en ? "&c&l[ ✖ ] Close" : "&c&l[ ✖ ] Đóng",
+                List.of(en ? "&7Close this menu." : "&7Đóng giao diện.")));
+
         player.openInventory(inv);
     }
-
     public void openEnhanceGui(Player player) {
         boolean en = plugin.getPlayerDataManager().getProfile(player).isEnglish();
         RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.ENHANCE);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                ColorUtil.toComponent(en ? "&6&l⚒ RPG BLACKSMITH FORGE" : "&6&l⚒ LÒ RÈN CƯỜNG HÓA & ÉP SÁCH"));
+                ColorUtil.toComponent(en ? "&6&lFORGE & REPAIR" : "&6&lLÒ RÈN CƯỜNG HÓA & SỬA ĐỒ"));
         holder.setInventory(inv);
-        fillBackground(inv, Material.GRAY_STAINED_GLASS_PANE);
 
+        // Row 1: Indicator icons above input slots 10, 12, 14
+        inv.setItem(1, createIcon(Material.ANVIL,
+                en ? "&e&l⚒ Slot 1: RPG Gear (Place Below)" : "&e&l⚒ Ô 1: Trang Bị RPG (Đặt ô dưới)",
+                List.of(
+                        en ? "&7Place RPG Sword, Armor or Staff in the slot below." : "&7Đặt Kiếm, Giáp hoặc Pháp Trượng vào ô trống bên dưới.",
+                        en ? "&7Supports Enhance, Book Infusion & Quick Repair." : "&7Hỗ trợ Cường Hóa, Ép Sách & Sửa Đồ nhanh."
+                )));
+        inv.setItem(3, createIcon(Material.AMETHYST_SHARD,
+                en ? "&d&l✦ Slot 2: Stone / Book (Place Below)" : "&d&l✦ Ô 2: Đá Cường Hóa / Sách (Đặt ô dưới)",
+                List.of(
+                        en ? "&7Place Enhance Stone, Spellbook or Sword Skill Book below." : "&7Đặt Đá Cường Hóa, Sách Phép hoặc Sách Kỹ Năng vào ô dưới."
+                )));
+        inv.setItem(5, createIcon(Material.BOOK,
+                en ? "&6&l📖 Slot 3: Protection Charm (Optional)" : "&6&l📖 Ô 3: Bùa Bảo Hộ (Tùy chọn)",
+                List.of(
+                        en ? "&7Place Protection Charm in the slot below to prevent breaking." : "&7Đặt Bùa Bảo Hộ vào ô trống bên dưới để chống vỡ trang bị."
+                )));
+
+        // Row 2: Input slots 10, 12, 14 left empty (null); action buttons at 15 & 16
         inv.setItem(10, null);
         inv.setItem(12, null);
         inv.setItem(14, null);
 
-        inv.setItem(1, createIcon(Material.OAK_SIGN, en ? "&eSlot 1: Sword / Armor / Staff" : "&eÔ 1: Kiếm / Giáp / Pháp Trượng",
-                List.of(en ? "&7Place RPG item here." : "&7Đặt trang bị RPG hoặc Pháp Trượng vào ô dưới.")));
-        inv.setItem(3, createIcon(Material.OAK_SIGN, en ? "&bSlot 2: Stone / Spell / Skill Book" : "&bÔ 2: Đá Cường Hóa / Sách Phép / Sách Kiếm",
-                List.of(en ? "&7Place Enhance Stone, Spellbook or Sword Skill Book." : "&7Đặt Đá Cường Hóa, Sách Phép hoặc Sách Kỹ Năng Kiếm.")));
-        inv.setItem(5, createIcon(Material.OAK_SIGN, en ? "&aSlot 3: Protection Charm (Optional)" : "&aÔ 3: Bùa Bảo Hộ (Tùy chọn)",
-                List.of(en ? "&7Protects item from breaking." : "&7Chống vỡ trang bị khi cường hóa xịt.")));
-
-        inv.setItem(16, createIcon(Material.ANVIL,
-                en ? "&a&l⚒ FORGE / INFUSE NOW" : "&a&l⚒ BẮT ĐẦU CƯỜNG HÓA / ÉP SÁCH",
+        inv.setItem(15, createIcon(Material.LIME_CONCRETE,
+                en ? "&a&l✔ CONFIRM ENHANCE / INFUSE" : "&a&l✔ XÁC NHẬN CƯỜNG HÓA / ÉP SÁCH",
                 List.of(
                         en ? "&7• Sword/Armor + Stone = Upgrade +1" : "&7• Kiếm/Giáp + Đá Cường Hóa = Nâng cấp +1",
                         en ? "&7• Staff + Spellbook = Infuse Magic Spell" : "&7• Pháp Trượng + Sách Phép = Ép Phép Cổ Đại",
-                        en ? "&7• Sword + Skill Book = Infuse Sword Skill" : "&7• Kiếm RPG + Sách Kỹ Năng = Ép Chiêu Kiếm"
+                        en ? "&7• Sword + Skill Book = Infuse Skill 2" : "&7• Kiếm RPG + Sách Kỹ Năng = Ép Chiêu 2",
+                        en ? "&e▸ Click to forge!" : "&e▸ Bấm để rèn ngay!"
                 )));
+        inv.setItem(16, createIcon(Material.LIGHT_BLUE_CONCRETE,
+                en ? "&b&l🔧 QUICK REPAIR (/k suado)" : "&b&l🔧 SỬA ĐỒ NHANH (/k suado)",
+                List.of(
+                        en ? "&7Repairs the item in Slot 1 (or held in main hand)." : "&7Sửa bền bỉ trang bị đặt ở Ô 1 (hoặc đang cầm trên tay).",
+                        en ? "&e▸ Click to repair!" : "&e▸ Bấm để sửa đồ ngay!"
+                )));
+
+        // Row 3: Close button at slot 22
+        inv.setItem(22, createIcon(Material.BARRIER,
+                en ? "&c&l[ ✖ ] Close" : "&c&l[ ✖ ] Đóng",
+                List.of(en ? "&7Close and return any placed items." : "&7Đóng giao diện và trả lại đồ đã đặt.")));
+
         player.openInventory(inv);
     }
 
@@ -657,28 +701,55 @@ public final class RpgGuiManager {
         boolean en = profile.isEnglish();
         RpgGuiHolder holder = new RpgGuiHolder(RpgGuiHolder.GuiType.RINGS);
         Inventory inv = Bukkit.createInventory(holder, 27,
-                ColorUtil.toComponent(en ? "&d&l💍 ANCIENT RING VAULT" : "&d&l💍 KHO NHẪN & CỔ KHÍ"));
+                ColorUtil.toComponent(en ? "&d&lRINGS & RELICS (/k nhan)" : "&d&lNHẪN & CỔ KHÍ (/k nhan)"));
         holder.setInventory(inv);
-        fillBackground(inv, Material.GRAY_STAINED_GLASS_PANE);
 
-        int unlocked = profile.getUnlockedRingSlots();
+        int unlocked = Math.min(RING_GUI_SLOTS.length, profile.getUnlockedRingSlots());
         Map<Integer, ItemStack> rings = profile.getRingItems();
-        for (int i = 0; i < PlayerProfile.MAX_RING_SLOTS; i++) {
-            int guiSlot = 9 + i;
+
+        for (int i = 0; i < RING_GUI_SLOTS.length; i++) {
+            int guiSlot = RING_GUI_SLOTS[i];
+            boolean isRelicSlot = (i >= 4);
             if (i < unlocked) {
-                inv.setItem(guiSlot, rings.get(i));
+                ItemStack equipped = rings.get(i);
+                if (equipped != null && !equipped.getType().isAir()) {
+                    inv.setItem(guiSlot, equipped.clone());
+                } else if (isRelicSlot) {
+                    inv.setItem(guiSlot, createIcon(Material.DARK_PRISMARINE,
+                            en ? "&3&l🏺 Ancient Relic Slot #" + (i - 3) + " (Empty)" : "&3&l🏺 Ô Cổ Khí #" + (i - 3) + " (Trống)",
+                            List.of(
+                                    en ? "&7Slot unlocked & ready." : "&7Ô cổ khí đã mở khóa.",
+                                    en ? "&e▸ Click with Ring/Relic or Shift-Click from inventory!" : "&e▸ Cầm Nhẫn/Cổ Khí bấm vào hoặc Shift-Click từ túi đồ!"
+                            )));
+                } else {
+                    inv.setItem(guiSlot, createIcon(Material.LIME_CONCRETE,
+                            en ? "&a&l💍 Ring Slot #" + (i + 1) + " (Empty)" : "&a&l💍 Ô Nhẫn #" + (i + 1) + " (Trống)",
+                            List.of(
+                                    en ? "&7Slot unlocked & ready." : "&7Ô nhẫn đã mở khóa.",
+                                    en ? "&e▸ Click with Ring/Relic or Shift-Click from inventory!" : "&e▸ Cầm Nhẫn/Cổ Khí bấm vào hoặc Shift-Click từ túi đồ!"
+                            )));
+                }
             } else {
-                inv.setItem(guiSlot, createIcon(Material.IRON_BARS,
-                        en ? "&c🔒 Locked Ring Slot #" + (i + 1) : "&c🔒 Ô Nhẫn Đang Khóa #" + (i + 1),
+                Material lockMat = isRelicSlot ? Material.DARK_PRISMARINE : Material.RED_TERRACOTTA;
+                String lockTitle = isRelicSlot
+                        ? (en ? "&c🔒 Locked Relic Slot #" + (i - 3) : "&c🔒 Ô Cổ Khí Đang Khóa #" + (i - 3))
+                        : (en ? "&c🔒 Locked Ring Slot #" + (i + 1) : "&c🔒 Ô Nhẫn Đang Khóa #" + (i + 1));
+                inv.setItem(guiSlot, createIcon(lockMat, lockTitle,
                         List.of(
                                 en ? "&7Unlock cost: &62 Gold Coins" : "&7Phí mở khóa: &62 Hạt Vàng",
-                                en ? "&e▸ Click to unlock permanently!" : "&e▸ Bấm để mở khóa vĩnh viễn!"
+                                i == unlocked
+                                        ? (en ? "&e▸ Click to unlock permanently!" : "&e▸ Bấm để mở khóa vĩnh viễn!")
+                                        : (en ? "&8Unlock previous slot #" + (unlocked + 1) + " first." : "&8Hãy mở khóa ô #" + (unlocked + 1) + " trước.")
                         )));
             }
         }
+
+        inv.setItem(25, createIcon(Material.BARRIER,
+                en ? "&c&l[ ✖ ] Close" : "&c&l[ ✖ ] Đóng",
+                List.of(en ? "&7Close this menu." : "&7Đóng giao diện.")));
+
         player.openInventory(inv);
     }
-
     // =========================================================================
     // ADVENTURER'S GUILD GUIS (RECEPTION, BOARD, ACTIVE QUESTS)
     // =========================================================================
