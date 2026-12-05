@@ -499,6 +499,7 @@ public final class SkillEffectEngine {
 
         // 4 seconds = 80 ticks, step every 2 ticks => 40 iterations
         new BukkitRunnable() {
+            private final Location currentBase = vortexBase.clone();
             private int step = 0;
 
             @Override
@@ -507,10 +508,10 @@ public final class SkillEffectEngine {
                     cancel();
                     return;
                 }
-                vortexBase.add(moveDir);
-                int groundY = world.getHighestBlockYAt(vortexBase.getBlockX(), vortexBase.getBlockZ());
-                if (Math.abs(groundY - vortexBase.getY()) <= 4.0) {
-                    vortexBase.setY(groundY + 0.5);
+                currentBase.add(moveDir);
+                int groundY = world.getHighestBlockYAt(currentBase.getBlockX(), currentBase.getBlockZ());
+                if (Math.abs(groundY - currentBase.getY()) <= 4.0) {
+                    currentBase.setY(groundY + 0.5);
                 }
 
                 // Draw inverted 6-block tall cone helix
@@ -519,28 +520,28 @@ public final class SkillEffectEngine {
                     double radius = 0.55 + (y / 6.0) * 2.25;
                     for (int arm = 0; arm < 2; arm++) {
                         double theta = spinOffset + y * 1.15 + arm * Math.PI;
-                        double px = vortexBase.getX() + Math.cos(theta) * radius;
-                        double py = vortexBase.getY() + y;
-                        double pz = vortexBase.getZ() + Math.sin(theta) * radius;
+                        double px = currentBase.getX() + Math.cos(theta) * radius;
+                        double py = currentBase.getY() + y;
+                        double pz = currentBase.getZ() + Math.sin(theta) * radius;
                         world.spawnParticle(Particle.CLOUD, px, py, pz, 1, 0.05, 0.05, 0.05, 0.01);
                     }
                     if (((int) Math.round(y * 10)) % 15 == 0 && step % 2 == 0) {
                         world.spawnParticle(Particle.SWEEP_ATTACK,
-                                vortexBase.getX(), vortexBase.getY() + y, vortexBase.getZ(),
+                                currentBase.getX(), currentBase.getY() + y, currentBase.getZ(),
                                 1, radius * 0.4, 0.1, radius * 0.4, 0);
                     }
                 }
 
                 if (step % 5 == 0) {
-                    world.playSound(vortexBase, Sound.ENTITY_ENDER_DRAGON_FLAP, 0.7f, 1.5f);
+                    world.playSound(currentBase, Sound.ENTITY_ENDER_DRAGON_FLAP, 0.7f, 1.5f);
                 }
 
                 // Pull targets inward & launch upward
-                for (Entity entity : world.getNearbyEntities(vortexBase.clone().add(0, 2.5, 0), 3.6, 3.8, 3.6)) {
+                for (Entity entity : world.getNearbyEntities(currentBase.clone().add(0, 2.5, 0), 3.6, 3.8, 3.6)) {
                     if (!(entity instanceof LivingEntity target) || !isValidSkillTarget(caster, target, hurtPlayers)) {
                         continue;
                     }
-                    Vector pull = vortexBase.toVector().subtract(target.getLocation().toVector());
+                    Vector pull = currentBase.toVector().subtract(target.getLocation().toVector());
                     pull.setY(0);
                     if (pull.lengthSquared() > 0.01) {
                         pull.normalize().multiply(0.32);
